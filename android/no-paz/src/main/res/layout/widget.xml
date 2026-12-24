@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:orientation="vertical"
-    android:theme="@style/Theme.NoPaz">
+    android:theme="@style/Theme.NoPaz.Widget">
 
     <!-- Its padding is part of what you tap. -->
     <LinearLayout

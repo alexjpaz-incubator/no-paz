@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The dark colours of PazTimer's widget. The web app's style.css has them too. -->
+<!-- The dark colours of PazTimer's widget, by day and by night. The web app's style.css has them too. -->
 <resources>
     <color name="background">#101116</color>
     <color name="card">#191B22</color>
     <color name="button">#262A33</color>
+    <color name="text">#E9EBF0</color>
     <color name="muted">#969CAB</color>
+    <color name="line">#3A4050</color>
     <color name="blue">#6B7CFF</color>
+    <color name="blue_light">#A3AEFF</color>
+    <color name="blue_dark">#2B3266</color>
+    <color name="blue_pale">#DFE2FF</color>
     <color name="green">#22C58B</color>
+    <color name="green_ink">#06251A</color>
+    <color name="green_dark">#0F4A36</color>
+    <color name="green_pale">#B6F2DA</color>
+    <color name="red">#FF6B6B</color>
+    <color name="red_ink">#2A0A0A</color>
 </resources>

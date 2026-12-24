@@ -5,12 +5,13 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
 - **Keep moving**: pick the minutes and start. Each nudge suggests something small to do. **I moved** starts the
   clock again, and it counts your moves for the day. Nudges stop after 8 hours unless you choose otherwise.
 - **It insists**: if you don't tap **I moved** within 45 seconds (or 30, or 60), it rings for a minute. Choose **Never**
-  to be left alone. **Test a nudge** in the Android app sends one right away, to try this.
+  to be left alone. **Test a nudge** in the Android app's menu sends one right away, to try this.
 - **Timers**: name, length, icon and color. On the phone, a tap starts the timer in the phone's own clock app.
 
 ## The Android app
 
-`android/no-paz`, for Android 10 and later. It carries the page in `public/`, and adds:
+`android/no-paz`, for Android 10 and later. Its screen is Android's own (Material 3 controls, `MainActivity` and
+`TimerSheet`), with the same things on it as the page. It reads `defaults.json` and `icons.json` from `public/`, and adds:
 
 - **A widget** that looks like PazTimer's: the first three timers, one tap each. Tap its title
   to start or stop the nudges; while they run, it counts down to the next one.
