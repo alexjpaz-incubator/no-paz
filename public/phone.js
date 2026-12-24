@@ -34,15 +34,16 @@ function browser(defaults, tell) {
   return {
     load: () => ({
       config: read('config', config), run: read('run', null),
-      today: nudge.count(read('today', null), day()), timers: read('timers', []),
+      today: nudge.count(read('today', null), day()), timers: read('timers', []), waiting: Boolean(read('since', 0)),
     }),
     save: (value) => write('config', value),
     start() {
       window.Notification?.requestPermission?.();
       write('run', nudge.start(Date.now(), this.load().config));
     },
-    stop: () => write('run', null),
+    stop() { write('run', null); write('since', 0); },
     moved() {
+      write('since', 0);
       const { run, today } = this.load();
       write('today', nudge.count(today, day(), 'moved'));
       if (run) write('run', nudge.again(run, Date.now()));
@@ -54,12 +55,17 @@ function browser(defaults, tell) {
     cancel: (index) => write('timers', read('timers', []).filter((_, i) => i !== index)),
     tick() {
       const now = Date.now();
-      const { run, today, timers } = this.load();
+      const { config: { ring: wait = config.ring }, run, today, timers } = this.load();
       const step = nudge.tick(run, now);
       if (step.due) {
         write('run', step.run);
         write('today', nudge.count(today, day(), 'nudges'));
+        write('since', wait ? now : 0);
         ring('Time to move', moves[today.nudges % moves.length]);
+      } else if (nudge.ringing(read('since', 0), now, wait)) {
+        // A page can't pause other apps' music. It can only add its own noise.
+        beep(0.5);
+        navigator.vibrate?.([400, 100, 400]);
       }
       const done = timers.filter((timer) => timer.ends <= now);
       if (done.length) {
@@ -71,14 +77,14 @@ function browser(defaults, tell) {
 }
 
 let audio;
-function beep() {
+function beep(loud = 0.2) {
   try {
     audio ??= new AudioContext();
     for (const [at, pitch] of [[0, 660], [0.18, 880], [0.36, 1100]]) {
       const tone = audio.createOscillator();
       const volume = audio.createGain();
       tone.frequency.value = pitch;
-      volume.gain.setValueAtTime(0.2, audio.currentTime + at);
+      volume.gain.setValueAtTime(loud, audio.currentTime + at);
       volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + at + 0.17);
       tone.connect(volume).connect(audio.destination);
       tone.start(audio.currentTime + at);

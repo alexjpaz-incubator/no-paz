@@ -55,13 +55,14 @@ function save() {
 /* -- keep moving -- */
 
 function paint() {
-  const { run, today, timers = [] } = phone.load();
+  const { run, today, waiting, timers = [] } = phone.load();
   const { minutes, hours } = config;
   $('every').textContent = `${minutes} min`;
   $('minutes').value = minutes;
   $('hours').value = hours;
+  $('ring').value = config.ring ?? defaults.ring; // not there in settings saved before it came
   $('setup').hidden = Boolean(run);
-  $('moved').hidden = !run;
+  $('moved').hidden = !run && !waiting;
   $('toggle').textContent = run ? 'Stop' : 'Start nudging me';
   $('toggle').className = run ? '' : 'go';
   const left = run ? run.next - Date.now() : 0;
@@ -90,13 +91,17 @@ $('hours').onchange = (event) => {
   config.hours = Number(event.target.value);
   phone.save(config);
 };
+$('ring').onchange = (event) => {
+  config.ring = Number(event.target.value);
+  phone.save(config);
+};
 $('toggle').onclick = () => {
   if (phone.load().run) phone.stop(); else phone.start();
   paint();
 };
 $('moved').onclick = () => {
   phone.moved();
-  say('Nice. The clock starts again.');
+  say(phone.load().run ? 'Nice. The clock starts again.' : 'Nice.');
   paint();
 };
 

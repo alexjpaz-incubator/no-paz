@@ -16,12 +16,14 @@ import org.json.JSONObject;
 import java.time.Clock;
 import java.time.LocalDate;
 
-/** The nudges: start, nudge, moved, stop. A browser has the same rules, in the web app's nudge.js. */
+/** The nudges: start, nudge, ring when it is ignored, moved, stop. A browser has the same rules, in the web app's nudge.js. */
 final class Nudges {
     static final String CHANNEL = "nudges";
     static final String CHANNEL_RUNNING = "running";
     static final int NUDGE = 1;
+    static final String CHANNEL_RINGING = "ringing";
     static final int RUNNING = 2;
+    static final int RINGING = 3;
 
     static Clock clock = Clock.systemDefaultZone(); // tests set another
 
@@ -49,14 +51,14 @@ final class Nudges {
     static synchronized void stop(Context context) {
         Store.prefs(context).edit().remove("next").remove("ends").apply();
         alarms(context).cancel(alarm(context));
-        notifications(context).cancel(NUDGE);
+        answered(context);
         notifications(context).cancel(RUNNING);
         PazWidget.refresh(context);
     }
 
     static synchronized void moved(Context context) {
         count(context, "moved");
-        notifications(context).cancel(NUDGE);
+        answered(context);
         if (running(context)) {
             again(context, clock.millis());
         }
@@ -73,12 +75,44 @@ final class Nudges {
             return;
         }
         int number = count(context, "nudges");
+        answered(context); // the one before may still be there
         again(context, now);
         show(context, number);
+        int seconds = Store.ring(context);
+        if (seconds > 0) {
+            Store.prefs(context).edit().putLong("ring", now + seconds * 1000L).putInt("move", number).apply();
+            alarms(context).setAlarmClock(
+                    new AlarmManager.AlarmClockInfo(now + seconds * 1000L, MainActivity.open(context)),
+                    broadcast(context, NudgeReceiver.RING));
+        }
+    }
+
+    /** Nobody answered the nudge in time. */
+    static synchronized void ring(Context context) {
+        long ring = Store.prefs(context).getLong("ring", 0);
+        if (ring == 0 || clock.millis() < ring - 1000) {
+            return; // answered just now
+        }
+        notifications(context).cancel(NUDGE);
+        RingService.start(context);
+    }
+
+    /** True from a nudge until "I moved", "Stop" or the next nudge. */
+    static boolean waiting(Context context) {
+        return Store.prefs(context).getLong("ring", 0) > 0;
+    }
+
+    private static void answered(Context context) {
+        Store.prefs(context).edit().remove("ring").apply();
+        alarms(context).cancel(broadcast(context, NudgeReceiver.RING));
+        RingService.stop(context);
+        notifications(context).cancel(NUDGE);
+        notifications(context).cancel(RINGING);
     }
 
     /** After a restart or an update, which drop alarms, and when the phone's clock was changed. */
     static synchronized void restore(Context context) {
+        answered(context); // too late to ring for a nudge from before
         if (!running(context)) {
             return;
         }
@@ -104,6 +138,7 @@ final class Nudges {
                         .put("next", next(context))
                         .put("ends", ends(context))
                         .put("minutes", prefs.getInt("minutes", 10)))
+                .put("waiting", waiting(context))
                 .put("today", new JSONObject()
                         .put("nudges", today ? prefs.getInt("nudges", 0) : 0)
                         .put("moved", today ? prefs.getInt("moved", 0) : 0));
@@ -151,19 +186,9 @@ final class Nudges {
     }
 
     private static void show(Context context, int number) {
-        JSONArray moves = Store.defaults(context).optJSONArray("moves");
-        String move = moves.optString((number - 1) % moves.length());
-        Notification.Builder nudge = new Notification.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notify)
-                .setColor(context.getColor(R.color.green))
-                .setContentTitle(context.getString(R.string.time_to_move))
-                .setContentText(move)
-                .setStyle(new Notification.BigTextStyle().bigText(move))
+        Notification.Builder nudge = move(context, CHANNEL, number, R.string.time_to_move)
                 .setCategory(Notification.CATEGORY_REMINDER)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setContentIntent(MainActivity.open(context))
-                .setAutoCancel(true)
-                .addAction(action(context, R.string.moved, NudgeReceiver.MOVED));
+                .setAutoCancel(true);
         if (running(context)) {
             nudge.addAction(action(context, R.string.stop, NudgeReceiver.STOP));
         } else {
@@ -172,6 +197,29 @@ final class Nudges {
         // Taken away first: an update of one that is still there may not pop up again.
         notifications(context).cancel(NUDGE);
         notifications(context).notify(NUDGE, nudge.build());
+    }
+
+    /** What RingService shows. It makes the noise itself, so this has none. */
+    static Notification ringing(Context context) {
+        notifications(context); // the channel must exist
+        return move(context, CHANNEL_RINGING, Store.prefs(context).getInt("move", 1), R.string.still_there)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .addAction(action(context, R.string.stop, NudgeReceiver.STOP))
+                .build();
+    }
+
+    private static Notification.Builder move(Context context, String channel, int number, int title) {
+        JSONArray moves = Store.defaults(context).optJSONArray("moves");
+        String move = moves.optString((number - 1) % moves.length());
+        return new Notification.Builder(context, channel)
+                .setSmallIcon(R.drawable.ic_notify)
+                .setColor(context.getColor(R.color.green))
+                .setContentTitle(context.getString(title))
+                .setContentText(move)
+                .setStyle(new Notification.BigTextStyle().bigText(move))
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(MainActivity.open(context))
+                .addAction(action(context, R.string.moved, NudgeReceiver.MOVED));
     }
 
     private static void showRunning(Context context) {
@@ -216,6 +264,11 @@ final class Nudges {
         nudges.enableVibration(true);
         nudges.setVibrationPattern(new long[] {0, 250, 150, 250, 150, 400});
         manager.createNotificationChannel(nudges);
+        NotificationChannel ringing = new NotificationChannel(
+                CHANNEL_RINGING, context.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH);
+        ringing.setSound(null, null);
+        ringing.enableVibration(false);
+        manager.createNotificationChannel(ringing);
         manager.createNotificationChannel(new NotificationChannel(
                 CHANNEL_RUNNING, context.getString(R.string.channel_running), NotificationManager.IMPORTANCE_LOW));
         return manager;

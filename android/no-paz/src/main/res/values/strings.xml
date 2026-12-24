@@ -10,6 +10,7 @@
     <string name="started">%1$s: %2$s</string>
     <string name="no_clock_app">No clock app on this phone can start a timer.</string>
     <string name="time_to_move">Time to move</string>
+    <string name="still_there">Still sitting? Move!</string>
     <string name="next_move">Next move</string>
     <string name="last_one">Last one for now</string>
     <string name="moved">I moved</string>
@@ -17,6 +18,7 @@
     <string name="stopped">Nudges stopped</string>
     <string name="nudging">A nudge every %d min. Tap the title again to stop.</string>
     <string name="channel_nudges">Nudges to move</string>
+    <string name="channel_ringing">When you ignore a nudge</string>
     <string name="channel_running">Countdown to the next nudge</string>
     <string name="need_notifications">Allow notifications, so the nudges can reach you.</string>
 </resources>

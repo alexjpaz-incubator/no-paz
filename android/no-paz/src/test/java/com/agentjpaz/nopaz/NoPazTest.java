@@ -15,6 +15,10 @@ import android.app.NotificationManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.os.Looper;
+import android.os.Vibrator;
 import android.provider.AlarmClock;
 import android.view.View;
 import android.widget.Chronometer;
@@ -29,11 +33,15 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.android.controller.ServiceController;
 import org.robolectric.shadows.ShadowAlarmManager;
+import org.robolectric.shadows.ShadowAudioManager;
+import org.robolectric.shadows.ShadowVibrator;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
@@ -86,11 +94,11 @@ public class NoPazTest {
         assertNotNull(shown(Nudges.RUNNING));
 
         for (int i = 1; i <= 3; i++) {
-            long due = alarm();
+            long due = Nudges.next(app);
             at(due);
             send(NudgeReceiver.NUDGE);
             assertEquals("Time to move", String.valueOf(shown(Nudges.NUDGE).extras.getCharSequence(Notification.EXTRA_TITLE)));
-            assertEquals(due + 5 * MINUTE, alarm(), 1000);
+            assertEquals(due + 5 * MINUTE, Nudges.next(app), 1000);
         }
         assertEquals(3, Nudges.state(app).getJSONObject("today").getInt("nudges"));
 
@@ -99,6 +107,87 @@ public class NoPazTest {
         assertFalse(Nudges.running(app));
         assertNull(shown(Nudges.NUDGE));
         assertNull(shown(Nudges.RUNNING));
+    }
+
+    /** Starts and nudges once. Returns when the nudge came. */
+    private long nudged() {
+        Nudges.start(app);
+        at(alarm());
+        send(NudgeReceiver.NUDGE);
+        while (shadowOf(app).getNextStoppedService() != null) { } // stopping what doesn't run is harmless
+        return Nudges.clock.millis();
+    }
+
+    private void ringNow(long nudge) {
+        assertEquals("the ring comes before the next nudge", nudge + 45_000, alarm());
+        at(nudge + 45_000);
+        send(NudgeReceiver.RING);
+    }
+
+    @Test
+    public void ringsWhenANudgeIsIgnored() throws Exception {
+        set(5, 0);
+        long nudge = nudged();
+        assertNull(shadowOf(app).getNextStartedService());
+        ringNow(nudge);
+        assertEquals(RingService.class.getName(), shadowOf(app).getNextStartedService().getComponent().getClassName());
+        assertTrue(Nudges.state(app).getBoolean("waiting"));
+
+        send(NudgeReceiver.MOVED);
+        assertEquals(RingService.class.getName(), shadowOf(app).getNextStoppedService().getComponent().getClassName());
+        assertFalse(Nudges.state(app).getBoolean("waiting"));
+        assertEquals(nudge + 45_000 + 5 * MINUTE, alarm());
+    }
+
+    @Test
+    public void doesNotRingAfterAnAnswer() throws Exception {
+        set(5, 0);
+        for (String answer : new String[] {NudgeReceiver.MOVED, NudgeReceiver.STOP}) {
+            long nudge = nudged();
+            send(answer);
+            assertTrue("no ring is set", alarm() == 0 || alarm() == nudge + 5 * MINUTE);
+            at(nudge + 45_000);
+            send(NudgeReceiver.RING); // it was already on its way
+            assertNull(shadowOf(app).getNextStartedService());
+        }
+    }
+
+    @Test
+    public void neverRingsWhenAskedNotTo() throws Exception {
+        Store.save(app, Store.config(app).put("ring", 0).toString());
+        assertEquals(nudged() + 10 * MINUTE, alarm());
+    }
+
+    @Test
+    public void theLastNudgeRingsToo() throws Exception {
+        set(15, 1);
+        Nudges.start(app);
+        for (int i = 0; i < 3; i++) {
+            at(Nudges.next(app));
+            send(NudgeReceiver.NUDGE);
+        }
+        at(Nudges.next(app));
+        send(NudgeReceiver.NUDGE);
+        assertFalse(Nudges.running(app));
+        ringNow(Nudges.clock.millis());
+        assertNotNull(shadowOf(app).getNextStartedService());
+    }
+
+    @Test
+    public void theRingPausesMusicAndVibratesUntilItEnds() {
+        ServiceController<RingService> ring = Robolectric.buildService(RingService.class).create().startCommand(0, 1);
+        ShadowAudioManager audio = shadowOf(app.getSystemService(AudioManager.class));
+        ShadowAudioManager.AudioFocusRequest focus = audio.getLastAudioFocusRequest();
+        assertEquals("others pause, and go on after", AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, focus.durationHint);
+        assertEquals(AudioAttributes.USAGE_ALARM, focus.audioFocusRequest.getAudioAttributes().getUsage());
+        ShadowVibrator vibrator = shadowOf(app.getSystemService(Vibrator.class));
+        assertTrue(vibrator.isVibrating());
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RingService.LASTS));
+        assertTrue("it gives up after a minute", shadowOf(ring.get()).isStoppedBySelf());
+        ring.destroy();
+        assertTrue(vibrator.isCancelled());
+        assertEquals(focus.audioFocusRequest, audio.getLastAbandonedAudioFocusRequest());
     }
 
     @Test
@@ -123,11 +212,10 @@ public class NoPazTest {
         Nudges.start(app);
         for (int i = 0; i < 4; i++) {
             assertTrue(Nudges.running(app));
-            at(alarm());
+            at(Nudges.next(app));
             send(NudgeReceiver.NUDGE);
         }
         assertFalse(Nudges.running(app));
-        assertEquals(0, alarm());
         assertNotNull("the last nudge still shows", shown(Nudges.NUDGE));
         assertNull(shown(Nudges.RUNNING));
     }
