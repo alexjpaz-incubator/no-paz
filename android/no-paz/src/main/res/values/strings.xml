@@ -12,6 +12,7 @@
     <string name="time_to_move">Time to move</string>
     <string name="still_there">Still sitting? Move!</string>
     <string name="next_move">Next move</string>
+    <string name="test">Test</string>
     <string name="last_one">Last one for now</string>
     <string name="moved">I moved</string>
     <string name="stop">Stop</string>

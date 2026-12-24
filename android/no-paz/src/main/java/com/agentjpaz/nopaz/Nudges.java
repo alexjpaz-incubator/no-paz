@@ -77,7 +77,19 @@ final class Nudges {
         int number = count(context, "nudges");
         answered(context); // the one before may still be there
         again(context, now);
-        show(context, number);
+        show(context, number, false);
+        ringLater(context, now, number);
+    }
+
+    /** A nudge right now, to try what happens when it is ignored. It isn't counted, and changes no running nudges. */
+    static synchronized void test(Context context) {
+        int number = Store.prefs(context).getInt("nudges", 0) + 1;
+        answered(context);
+        show(context, number, true);
+        ringLater(context, clock.millis(), number);
+    }
+
+    private static void ringLater(Context context, long now, int number) {
         int seconds = Store.ring(context);
         if (seconds > 0) {
             Store.prefs(context).edit().putLong("ring", now + seconds * 1000L).putInt("move", number).apply();
@@ -185,14 +197,14 @@ final class Nudges {
         return count;
     }
 
-    private static void show(Context context, int number) {
+    private static void show(Context context, int number, boolean test) {
         Notification.Builder nudge = move(context, CHANNEL, number, R.string.time_to_move)
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setAutoCancel(true);
         if (running(context)) {
             nudge.addAction(action(context, R.string.stop, NudgeReceiver.STOP));
         } else {
-            nudge.setSubText(context.getString(R.string.last_one));
+            nudge.setSubText(context.getString(test ? R.string.test : R.string.last_one));
         }
         // Taken away first: an update of one that is still there may not pop up again.
         notifications(context).cancel(NUDGE);

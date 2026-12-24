@@ -5,7 +5,7 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
 - **Keep moving**: pick the minutes and start. Each nudge suggests something small to do. **I moved** starts the
   clock again, and it counts your moves for the day. Nudges stop after 8 hours unless you choose otherwise.
 - **It insists**: if you don't tap **I moved** within 45 seconds (or 30, or 60), it rings for a minute. Choose **Never**
-  to be left alone.
+  to be left alone. **Test a nudge** in the Android app sends one right away, to try this.
 - **Timers**: name, length, icon and color. On the phone, a tap starts the timer in the phone's own clock app.
 
 ## The Android app

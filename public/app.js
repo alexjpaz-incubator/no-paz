@@ -190,6 +190,12 @@ $('editor').onclose = () => window.NoPaz?.dialog(false);
 $('logo').append(icon('clock', 24));
 $('pin').hidden = !(IN_APP && window.NoPaz.canPin());
 $('pin').onclick = () => window.NoPaz.pin();
+$('test').hidden = !IN_APP;
+$('test').onclick = () => {
+  window.NoPaz.test();
+  const wait = config.ring ?? defaults.ring;
+  say(wait ? `A test nudge is out. Ignore it, and it rings in ${wait} seconds.` : 'A test nudge is out. It won\'t ring: ringing is set to Never.');
+};
 $('sound').hidden = !IN_APP;
 $('sound').onclick = () => window.NoPaz.sound();
 $('get').hidden = IN_APP || !/Android/.test(navigator.userAgent);
