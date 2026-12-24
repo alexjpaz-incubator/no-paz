@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { again, count, MAX, MIN, start, tick } from '../public/nudge.js';
+import { again, count, MAX, MIN, ringing, RINGS, start, tick } from '../public/nudge.js';
 
 const MINUTE = 60_000;
 const file = (name) => JSON.parse(readFileSync(new URL(`../public/${name}`, import.meta.url)));
@@ -27,6 +27,14 @@ test('moving restarts the clock', () => {
 test('stops at the end', () => {
   const run = { ...start(0, { minutes: 15, hours: 1 }), next: 50 * MINUTE };
   assert.deepEqual(tick(run, 50 * MINUTE), { run: null, due: true });
+});
+
+test('rings for a minute when a nudge is ignored', () => {
+  assert.equal(ringing(1000, 45_999, 45), false);
+  assert.equal(ringing(1000, 46_000, 45), true);
+  assert.equal(ringing(1000, 46_000 + RINGS, 45), false);
+  assert.equal(ringing(1000, 46_000, 0), false, 'never');
+  assert.equal(ringing(0, 46_000, 45), false, 'answered');
 });
 
 test('counts start again each day', () => {

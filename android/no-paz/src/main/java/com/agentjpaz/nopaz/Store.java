@@ -54,6 +54,11 @@ final class Store {
         return Math.max(0, config(context).optInt("hours", 8));
     }
 
+    /** How many seconds a nudge may be ignored before it rings. 0: it never rings. */
+    static int ring(Context context) {
+        return Math.max(0, config(context).optInt("ring", 45));
+    }
+
     static JSONObject asset(Context context, String name) {
         try (InputStream in = context.getAssets().open(name)) {
             ByteArrayOutputStream text = new ByteArrayOutputStream();

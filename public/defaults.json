@@ -1,6 +1,7 @@
 {
   "minutes": 10,
   "hours": 8,
+  "ring": 45,
   "presets": [
     { "label": "Nap", "seconds": 1200, "icon": "bed", "color": "#22c58b" },
     { "label": "Eat", "seconds": 1800, "icon": "food", "color": "#e8705f" },
