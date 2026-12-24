@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An icon or a color to choose, in the timer sheet. -->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Chip.Filter"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    app:checkedIconVisible="false"
+    app:chipEndPadding="0dp"
+    app:chipIconSize="24dp"
+    app:chipIconVisible="true"
+    app:chipMinHeight="44dp"
+    app:chipMinTouchTargetSize="48dp"
+    app:chipStartPadding="0dp"
+    app:iconEndPadding="10dp"
+    app:iconStartPadding="10dp"
+    app:textEndPadding="0dp"
+    app:textStartPadding="0dp" />

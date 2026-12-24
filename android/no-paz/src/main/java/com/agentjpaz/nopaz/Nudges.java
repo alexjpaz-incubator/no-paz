@@ -10,8 +10,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 
 import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -140,27 +138,17 @@ final class Nudges {
         }
     }
 
-    /** What the page shows. */
-    static synchronized JSONObject state(Context context) throws JSONException {
+    /** How many "nudges" or "moved" today. */
+    static int today(Context context, String key) {
         SharedPreferences prefs = Store.prefs(context);
-        boolean today = LocalDate.now(clock).toString().equals(prefs.getString("day", ""));
-        return new JSONObject()
-                .put("config", Store.config(context))
-                .put("run", !running(context) ? JSONObject.NULL : new JSONObject()
-                        .put("next", next(context))
-                        .put("ends", ends(context))
-                        .put("minutes", prefs.getInt("minutes", 10)))
-                .put("waiting", waiting(context))
-                .put("today", new JSONObject()
-                        .put("nudges", today ? prefs.getInt("nudges", 0) : 0)
-                        .put("moved", today ? prefs.getInt("moved", 0) : 0));
+        return LocalDate.now(clock).toString().equals(prefs.getString("day", "")) ? prefs.getInt(key, 0) : 0;
     }
 
     private static long ends(Context context) {
         return Store.prefs(context).getLong("ends", 0);
     }
 
-    private static long interval(Context context) {
+    static long interval(Context context) {
         return Store.prefs(context).getInt("minutes", 10) * 60_000L;
     }
 

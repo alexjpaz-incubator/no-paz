@@ -1,12 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NoPaz" parent="@android:style/Theme.Material.NoActionBar">
+    <!-- Material 3, in the app's own colours: green does, blue chooses. -->
+    <style name="Theme.NoPaz" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:colorBackground">@color/background</item>
-        <item name="android:statusBarColor">@color/background</item>
-        <item name="android:navigationBarColor">@color/background</item>
-        <item name="android:colorAccent">@color/blue</item>
+        <item name="colorPrimary">@color/green</item>
+        <item name="colorOnPrimary">@color/green_ink</item>
+        <item name="colorPrimaryContainer">@color/green_dark</item>
+        <item name="colorOnPrimaryContainer">@color/green_pale</item>
+        <item name="colorPrimaryInverse">@color/green_dark</item>
+        <item name="colorSecondary">@color/blue_light</item>
+        <item name="colorOnSecondary">@color/background</item>
+        <item name="colorSecondaryContainer">@color/blue_dark</item>
+        <item name="colorOnSecondaryContainer">@color/blue_pale</item>
+        <item name="colorTertiary">@color/blue_light</item>
+        <item name="colorOnTertiary">@color/background</item>
+        <item name="colorTertiaryContainer">@color/blue_dark</item>
+        <item name="colorOnTertiaryContainer">@color/blue_pale</item>
+        <item name="colorSurface">@color/background</item>
+        <item name="colorSurfaceDim">@color/background</item>
+        <item name="colorSurfaceBright">@color/button</item>
+        <item name="colorSurfaceContainerLowest">@color/background</item>
+        <item name="colorSurfaceContainerLow">@color/card</item>
+        <item name="colorSurfaceContainer">@color/card</item>
+        <item name="colorSurfaceContainerHigh">@color/button</item>
+        <item name="colorSurfaceContainerHighest">@color/button</item>
+        <item name="colorSurfaceVariant">@color/button</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSurfaceInverse">@color/text</item>
+        <item name="colorOnSurfaceInverse">@color/background</item>
+        <item name="colorOutline">@color/muted</item>
+        <item name="colorOutlineVariant">@color/line</item>
+        <item name="colorError">@color/red</item>
+        <item name="colorOnError">@color/red_ink</item>
     </style>
+
+    <!-- For the widget, which the home screen draws: nothing from a library. -->
+    <style name="Theme.NoPaz.Widget" parent="@android:style/Theme.Material.NoActionBar" />
 
     <style name="WidgetTitle">
         <item name="android:layout_width">match_parent</item>
@@ -18,5 +49,18 @@
         <item name="android:textColor">@color/muted</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- A setting: its name, then its value, which a tap changes. -->
+    <style name="Setting">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:background">?selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:paddingHorizontal">20dp</item>
     </style>
 </resources>

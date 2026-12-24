@@ -22,4 +22,54 @@
     <string name="channel_ringing">When you ignore a nudge</string>
     <string name="channel_running">Countdown to the next nudge</string>
     <string name="need_notifications">Allow notifications, so the nudges can reach you.</string>
+
+    <!-- The screen -->
+    <string name="keep_moving">Keep moving</string>
+    <string name="every">Nudge me every %d min</string>
+    <string name="stop_after">Stop after</string>
+    <string name="ring_after">If I don\'t move, ring after</string>
+    <string name="until_you_move">until you move</string>
+    <string name="no_moves">No moves yet today.</string>
+    <string name="today">Today: nudged %1$s, moved %2$s.</string>
+    <plurals name="times">
+        <item quantity="one">once</item>
+        <item quantity="other">%d times</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="no_end">When I say so</string>
+    <string name="seconds">%d seconds</string>
+    <string name="one_minute">1 minute</string>
+    <string name="never">Never</string>
+    <string name="moved_again">Nice. The clock starts again.</string>
+    <string name="moved_done">Nice.</string>
+    <string name="timers">Timers</string>
+    <string name="new_timer">New timer</string>
+    <string name="timers_hint">Tap one to start it in your clock app. Hold one to change it.</string>
+    <string name="version">Version %s</string>
+    <string name="test_nudge">Test a nudge</string>
+    <string name="test_sent">A test nudge is out. Ignore it, and it rings in %d seconds.</string>
+    <string name="test_sent_silent">A test nudge is out. It won\'t ring: ringing is set to Never.</string>
+    <string name="add_widget">Add the widget to the home screen</string>
+    <string name="nudge_sound">Nudge sound and vibration</string>
+
+    <!-- The timer sheet -->
+    <string name="change_timer">Change timer</string>
+    <string name="name">Name</string>
+    <string name="minutes">Minutes</string>
+    <string name="minutes_wrong">Such as 10</string>
+    <string name="unnamed">Timer</string>
+    <string name="icon">Icon</string>
+    <string name="color">Color</string>
+    <string name="color_number">Color %d</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="deleted">Deleted %s</string>
+    <string name="undo">Undo</string>
+    <string name="now_number">Now number %d.</string>
+    <string name="now_number_widget">Now number %d, on the widget.</string>
 </resources>

@@ -32,8 +32,10 @@ final class Store {
         }
     }
 
-    static void save(Context context, String config) throws JSONException {
-        prefs(context).edit().putString("config", new JSONObject(config).toString()).apply();
+    /** Saves it, and shows it on the widget. */
+    static void save(Context context, JSONObject config) {
+        prefs(context).edit().putString("config", config.toString()).apply();
+        PazWidget.refresh(context);
     }
 
     static JSONObject defaults(Context context) {

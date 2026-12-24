@@ -78,7 +78,7 @@ public final class PazWidget extends AppWidgetProvider {
     }
 
     /** The same drawings as the page, from the web app's icons.json. They are 24 units wide. */
-    private static Bitmap icon(Context context, JSONObject icons, String name, int dp, int color) {
+    static Bitmap icon(Context context, JSONObject icons, String name, int dp, int color) {
         int size = Math.round(dp * context.getResources().getDisplayMetrics().density);
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
