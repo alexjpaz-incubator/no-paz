@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name is in build.gradle: the preview build has its own. -->
+    <string name="widget_title">No Paz</string>
+    <string name="widget_description">Three timers, one tap each. Tap the title to be nudged to move.</string>
+    <string name="countdown">Move in %s</string>
+    <string name="tap_start">Start nudging me to move</string>
+    <string name="tap_stop">Stop the nudges</string>
+    <string name="start_timer">Start %1$s, %2$s</string>
+    <string name="started">%1$s: %2$s</string>
+    <string name="no_clock_app">No clock app on this phone can start a timer.</string>
+    <string name="time_to_move">Time to move</string>
+    <string name="next_move">Next move</string>
+    <string name="last_one">Last one for now</string>
+    <string name="moved">I moved</string>
+    <string name="stop">Stop</string>
+    <string name="stopped">Nudges stopped</string>
+    <string name="nudging">A nudge every %d min. Tap the title again to stop.</string>
+    <string name="channel_nudges">Nudges to move</string>
+    <string name="channel_running">Countdown to the next nudge</string>
+    <string name="need_notifications">Allow notifications, so the nudges can reach you.</string>
+</resources>

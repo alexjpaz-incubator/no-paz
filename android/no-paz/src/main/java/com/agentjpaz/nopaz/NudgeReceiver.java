@@ -1,0 +1,23 @@
+package com.agentjpaz.nopaz;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+/** The alarm, the buttons on the notifications, and the phone starting up. */
+public final class NudgeReceiver extends BroadcastReceiver {
+    static final String NUDGE = "com.agentjpaz.nopaz.NUDGE";
+    static final String MOVED = "com.agentjpaz.nopaz.MOVED";
+    static final String STOP = "com.agentjpaz.nopaz.STOP";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        String action = intent.getAction() == null ? "" : intent.getAction();
+        switch (action) {
+            case NUDGE -> Nudges.nudge(context);
+            case MOVED -> Nudges.moved(context);
+            case STOP -> Nudges.stop(context);
+            default -> Nudges.restore(context);
+        }
+    }
+}

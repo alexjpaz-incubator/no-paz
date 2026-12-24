@@ -1,0 +1,39 @@
+# No Paz
+
+Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts your usual timers in one tap.
+
+- **Keep moving**: pick the minutes and start. Each nudge suggests something small to do. **I moved** starts the
+  clock again, and it counts your moves for the day. Nudges stop after 8 hours unless you choose otherwise.
+- **Timers**: name, length, icon and color. On the phone, a tap starts the timer in the phone's own clock app.
+
+## The Android app
+
+`android/no-paz`, for Android 10 and later. It carries the page in `public/`, and adds:
+
+- **A widget** that looks like PazTimer's: the first three timers, one tap each. Tap its title
+  to start or stop the nudges; while they run, it counts down to the next one.
+- **Nudges as notifications**, with the screen off too, with **I moved** and **Stop** on them. They are set as alarm
+  clocks, because Android delays other alarms to about every 9 minutes while the phone sleeps. So the phone
+  shows its alarm icon while nudges run.
+
+It asks for no internet access: timers and settings stay on the phone. It can't tell when there is a newer version,
+so to update, open the web app on the phone and tap **Get the Android app** again.
+
+A merge to `main` builds and signs it (`.github/workflows/app.yml`) and the web app serves it at `/android/no-paz.apk`.
+To try a change first, build `./gradlew :no-paz:assembleDebug` in `android/`: it installs next to the real one, as
+"No Paz preview".
+
+## In a browser
+
+The same page, but nudges and timers only work while it is open, and settings are kept apart from the phone's.
+
+## Files
+
+`public/defaults.json` has the first timers, the settings and the suggested moves, and `public/icons.json` the icons. The
+page and the Android app both read them. The rules of the nudges are in `public/nudge.js` for the browser and in
+`Nudges.java` for Android: change both.
+
+```sh
+npm install && npm test
+python3 -m http.server 8000 -d public
+```

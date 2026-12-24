@@ -1,0 +1,73 @@
+/* The widget's colours, so the app and the widget look like one thing. */
+:root {
+  color-scheme: dark;
+  --bg: #101116; --card: #191b22; --button: #262a33; --text: #e9ebf0; --muted: #969cab;
+  --blue: #6b7cff; --green: #22c58b; --red: #ff6b6b;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 Roboto, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+main { max-width: 460px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 22px; }
+h1, h2, p, ul, fieldset { margin: 0; padding: 0; border: 0; }
+header { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+#logo { color: var(--blue); display: flex; }
+h1 { font-size: 16px; font-weight: 700; letter-spacing: .06em; }
+h2 { font-size: 18px; }
+.quiet { color: var(--muted); font-size: 14px; }
+.card { background: var(--card); border-radius: 20px; padding: 18px; display: grid; gap: 14px; }
+svg.icon { display: block; fill: currentColor; }
+
+#dial { position: relative; width: min(56vw, 220px); margin: 0 auto; }
+#dial svg { display: block; transform: rotate(-90deg); }
+#dial circle { fill: none; stroke-width: 11; }
+.track { stroke: var(--button); }
+.left { stroke: var(--green); stroke-linecap: round; }
+#dial p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+#big { font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#small { color: var(--muted); font-size: 14px; }
+
+#setup { display: grid; gap: 10px; }
+output { font-weight: 700; }
+input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--blue); }
+.line { display: flex; align-items: center; justify-content: space-between; }
+
+button, select, input:not([type=range]), footer a {
+  font: inherit; color: var(--text); background: var(--button); border: 0; border-radius: 12px; min-height: 48px; padding: 0 16px;
+}
+button { font-weight: 600; cursor: pointer; }
+button:active { filter: brightness(1.25); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.row { display: flex; gap: 10px; }
+.row > button { flex: 1; }
+.go { background: var(--green); color: #06251a; }
+.bad { color: var(--red); }
+.link { background: none; color: #a3aeff; padding: 0 8px; }
+.head { display: flex; align-items: center; justify-content: space-between; }
+
+#presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px; }
+#presets button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 96px; padding: 10px 4px; line-height: 1.25; min-width: 0; }
+#presets span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#presets small { color: var(--muted); font-weight: 400; font-size: 13px; }
+#presets .icon { margin-bottom: 4px; }
+#presets.editing button { outline: 2px dashed #4a5060; outline-offset: -2px; }
+#running { list-style: none; display: grid; gap: 7px; margin-top: 7px; }
+#running li { display: flex; align-items: center; justify-content: space-between; background: var(--card); border-radius: 12px; padding: 4px 4px 4px 16px; font-variant-numeric: tabular-nums; }
+
+footer { display: grid; gap: 8px; justify-items: stretch; text-align: center; }
+footer a { display: grid; place-items: center; font-weight: 600; text-decoration: none; }
+
+dialog { width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; background: var(--card); color: inherit; border: 0; border-radius: 20px; padding: 18px; }
+dialog::backdrop { background: #000a; }
+form, form label { display: grid; gap: 6px; }
+form { gap: 14px; }
+legend { padding: 0 0 6px; }
+#icons, #colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+#icons button, #colors button { padding: 0; display: grid; place-items: center; min-height: 44px; }
+#icons [aria-pressed=true] { background: var(--text); color: var(--bg); }
+#colors i { width: 26px; height: 26px; border-radius: 50%; }
+#colors [aria-pressed=true] i { box-shadow: 0 0 0 3px var(--button), 0 0 0 6px var(--text); }
+dialog .row > button { padding: 0 8px; }
+
+#toast { position: fixed; left: 16px; right: 16px; bottom: 20px; margin: 0 auto; max-width: 428px; background: var(--text); color: var(--bg); border-radius: 12px; padding: 12px 16px; opacity: 0; translate: 0 12px; pointer-events: none; transition: opacity .2s, translate .2s; }
+#toast.show { opacity: 1; translate: 0 0; }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }

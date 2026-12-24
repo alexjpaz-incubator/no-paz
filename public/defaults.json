@@ -1,0 +1,24 @@
+{
+  "minutes": 10,
+  "hours": 8,
+  "presets": [
+    { "label": "Nap", "seconds": 1200, "icon": "bed", "color": "#22c58b" },
+    { "label": "Eat", "seconds": 1800, "icon": "food", "color": "#e8705f" },
+    { "label": "Workout", "seconds": 2700, "icon": "dumbbell", "color": "#ff2f2f" },
+    { "label": "Focus", "seconds": 1500, "icon": "spark", "color": "#6b7cff" },
+    { "label": "Break", "seconds": 300, "icon": "coffee", "color": "#e8a33d" },
+    { "label": "Walk", "seconds": 600, "icon": "walk", "color": "#35b8d4" }
+  ],
+  "moves": [
+    "Stand up and reach for the ceiling.",
+    "Roll your shoulders, ten times each way.",
+    "Walk to the farthest room and back.",
+    "Ten slow squats.",
+    "Look left, look right, then drop each ear to its shoulder.",
+    "Twenty calf raises.",
+    "Hands on your lower back, lean back gently.",
+    "Shake out your hands and circle your wrists.",
+    "Fold forward and let your arms hang.",
+    "Go and get a glass of water."
+  ]
+}

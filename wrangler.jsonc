@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "no-paz",
+  "compatibility_date": "2026-12-01",
+  // Static files only: there is no Worker script. Access is in front of all of them.
+  "assets": {
+    "directory": "public"
+  }
+}

@@ -1,0 +1,68 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The deploy sets these. Without them the release build is unsigned.
+def keystore = System.getenv('NO_PAZ_KEYSTORE')
+
+android {
+    namespace = 'com.agentjpaz.nopaz'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'com.agentjpaz.nopaz'
+        minSdk = 29
+        targetSdk = 36
+        versionCode = (System.getenv('NO_PAZ_VERSION') ?: '1').toInteger()
+        versionName = "1.$versionCode"
+        resValue 'string', 'app_name', 'No Paz'
+    }
+
+    // The pages are the web app's own files.
+    sourceSets.main.assets.srcDirs = ['../../public']
+    androidResources {
+        ignoreAssetsPattern = '!<dir>android' // the built app, when it is there
+    }
+
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile = file(keystore)
+                storePassword = System.getenv('NO_PAZ_KEYSTORE_PASSWORD')
+                keyAlias = 'no-paz'
+                keyPassword = System.getenv('NO_PAZ_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        // Installs next to the real one, so a build can be tried before it is merged.
+        debug {
+            applicationIdSuffix = '.preview'
+            resValue 'string', 'app_name', 'No Paz preview'
+        }
+        release {
+            if (keystore) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.webkit:webkit:1.14.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

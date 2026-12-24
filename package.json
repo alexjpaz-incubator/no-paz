@@ -1,0 +1,14 @@
+{
+  "name": "no-paz",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nudges you to keep moving, and starts your usual timers in one tap.",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.1"
+  }
+}

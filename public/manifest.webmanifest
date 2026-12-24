@@ -1,0 +1,9 @@
+{
+  "name": "No Paz",
+  "short_name": "No Paz",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101116",
+  "theme_color": "#101116",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

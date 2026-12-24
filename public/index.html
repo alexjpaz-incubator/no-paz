@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No Paz</title>
+<meta name="description" content="Nudges you to keep moving, and starts your usual timers in one tap.">
+<meta name="theme-color" content="#101116">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main>
+  <header><span id="logo"></span><h1>No Paz</h1></header>
+
+  <section id="nudges" class="card" aria-labelledby="nudge-title">
+    <h2 id="nudge-title">Keep moving</h2>
+    <div id="dial" hidden>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="track" cx="100" cy="100" r="88"/>
+        <circle class="left" id="arc" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="100"/>
+      </svg>
+      <p><strong id="big"></strong><span id="small">until you move</span></p>
+    </div>
+    <div id="setup">
+      <label for="minutes">Nudge me every <output id="every" for="minutes"></output></label>
+      <input type="range" id="minutes" min="5" max="15" step="1">
+      <label class="line" for="hours">Stop after
+        <select id="hours">
+          <option value="1">1 hour</option><option value="2">2 hours</option><option value="4">4 hours</option>
+          <option value="8">8 hours</option><option value="0">I say so</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <button type="button" id="moved" class="go">I moved</button>
+      <button type="button" id="toggle"></button>
+    </div>
+    <p id="today" class="quiet"></p>
+  </section>
+
+  <section aria-labelledby="timer-title">
+    <div class="head"><h2 id="timer-title">Timers</h2><button type="button" id="edit" class="link" aria-pressed="false">Edit</button></div>
+    <p id="hint" class="quiet"></p>
+    <div id="presets"></div>
+    <ul id="running"></ul>
+  </section>
+
+  <footer>
+    <button type="button" id="pin" hidden>Add the widget to my home screen</button>
+    <button type="button" id="sound" class="link" hidden>Nudge sound and vibration</button>
+    <a id="get" href="/android/no-paz.apk" download hidden>Get the Android app, with the widget</a>
+    <p id="open" class="quiet" hidden>In a browser, nudges and timers work while this page is open.</p>
+  </footer>
+</main>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog">
+    <h2 id="editor-title"></h2>
+    <label>Name <input id="label" maxlength="24" required autocomplete="off"></label>
+    <label>Minutes <input id="length" type="number" inputmode="decimal" min="0.5" max="1440" step="0.5" required></label>
+    <fieldset><legend>Icon</legend><div id="icons"></div></fieldset>
+    <fieldset><legend>Color</legend><div id="colors"></div></fieldset>
+    <div class="row" id="places"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button></div>
+    <div class="row"><button type="button" id="delete" class="bad">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="go">Save</button></div>
+  </form>
+</dialog>
+<p id="toast" role="status"></p>
+<script type="module" src="app.js"></script>
+</body></html>
