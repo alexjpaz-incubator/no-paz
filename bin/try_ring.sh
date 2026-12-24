@@ -57,6 +57,7 @@ wait_for "the nudge shows" 10 yes "Time to move" notification --noredact
 wait_for "it doesn't ring yet" 1 no "$app.*RingService" activity services "$app"
 adb shell dumpsys battery unplug
 adb shell input keyevent KEYCODE_SLEEP
+adb shell cmd deviceidle enable > /dev/null # off on some images
 adb shell cmd deviceidle force-idle
 
 wait_for "it rings, with the screen off" 60 yes "isForeground=true" activity services "$app"
