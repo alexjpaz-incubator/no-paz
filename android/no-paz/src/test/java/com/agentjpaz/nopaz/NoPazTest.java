@@ -140,6 +140,33 @@ public class NoPazTest {
     }
 
     @Test
+    public void aTestNudgeRingsWithoutStartingTheNudges() throws Exception {
+        long now = Nudges.clock.millis();
+        Nudges.test(app);
+        assertEquals("Time to move", String.valueOf(shown(Nudges.NUDGE).extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertFalse(Nudges.running(app));
+        assertEquals("not counted", 0, Nudges.state(app).getJSONObject("today").getInt("nudges"));
+        while (shadowOf(app).getNextStoppedService() != null) { }
+        ringNow(now);
+        assertNotNull(shadowOf(app).getNextStartedService());
+
+        send(NudgeReceiver.MOVED);
+        assertNotNull(shadowOf(app).getNextStoppedService());
+        assertFalse(Nudges.running(app));
+        assertEquals(0, alarm());
+    }
+
+    @Test
+    public void aTestNudgeLeavesRunningNudgesAlone() throws Exception {
+        set(10, 0);
+        Nudges.start(app);
+        long next = Nudges.next(app);
+        Nudges.test(app);
+        assertEquals(next, Nudges.next(app));
+        assertEquals(Nudges.clock.millis() + 45_000, alarm());
+    }
+
+    @Test
     public void doesNotRingAfterAnAnswer() throws Exception {
         set(5, 0);
         for (String answer : new String[] {NudgeReceiver.MOVED, NudgeReceiver.STOP}) {

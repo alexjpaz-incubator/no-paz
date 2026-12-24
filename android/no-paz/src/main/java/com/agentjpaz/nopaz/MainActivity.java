@@ -33,6 +33,7 @@ public final class MainActivity extends ComponentActivity {
     private static final String PAGE = "https://appassets.androidplatform.net/index.html";
 
     private WebView web;
+    private Runnable waiting; // what to do once notifications are allowed
     private final OnBackPressedCallback closeDialog = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
@@ -102,9 +103,17 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void startNudges() {
+        whenAllowed(() -> Nudges.start(this));
+    }
+
+    /** Does it once nudges can be seen, asking for that first if need be. */
+    private void whenAllowed(Runnable action) {
         if (Nudges.allowed(this)) {
-            Nudges.start(this);
-        } else if (Build.VERSION.SDK_INT >= 33
+            action.run();
+            return;
+        }
+        waiting = action;
+        if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
         } else {
@@ -116,7 +125,9 @@ public final class MainActivity extends ComponentActivity {
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (Nudges.allowed(this)) {
-            Nudges.start(this);
+            if (waiting != null) {
+                waiting.run();
+            }
         } else if (results.length > 0 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
             askInSettings(); // Android won't ask again
         } else {
@@ -156,6 +167,11 @@ public final class MainActivity extends ComponentActivity {
         @JavascriptInterface
         public void moved() {
             Nudges.moved(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void test() {
+            runOnUiThread(() -> whenAllowed(() -> Nudges.test(MainActivity.this)));
         }
 
         @JavascriptInterface
