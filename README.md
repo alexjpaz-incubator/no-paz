@@ -16,10 +16,12 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
   clocks, because Android delays other alarms to about every 9 minutes while the phone sleeps. So the phone
   shows its alarm icon while nudges run.
 
-It asks for no internet access: timers and settings stay on the phone. It can't tell when there is a newer version,
-so to update, open the web app on the phone and tap **Get the Android app** again.
+Timers and settings stay on the phone. The app uses the internet only to update itself, from this repo's
+[releases](https://github.com/alexjpaz-incubator/no-paz/releases). Allow it once, when it asks. From Android 12 updates
+install by themselves while the app isn't open, and running nudges go on after one. The code is `android/updater`, shared by our Android apps.
 
-A merge to `main` builds and signs it (`.github/workflows/app.yml`) and the web app serves it at `/android/no-paz.apk`.
+A merge to `main` builds and signs it (`.github/workflows/app.yml`) and the web app serves it at `/android/no-paz.apk`,
+for the first install.
 To try a change first, build `./gradlew :no-paz:assembleDebug` in `android/`: it installs next to the real one, as
 "No Paz preview".
 

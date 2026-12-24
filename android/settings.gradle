@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = 'no-paz'
-include ':no-paz'
+include ':no-paz', ':updater'
