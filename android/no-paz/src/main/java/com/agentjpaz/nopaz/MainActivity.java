@@ -179,6 +179,11 @@ public final class MainActivity extends ComponentActivity {
         }
 
         @JavascriptInterface
+        public String version() {
+            return BuildConfig.VERSION_NAME;
+        }
+
+        @JavascriptInterface
         public void sound() {
             Nudges.notifications(MainActivity.this); // the channel must exist
             startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)

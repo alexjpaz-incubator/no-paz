@@ -18,6 +18,10 @@ android {
         resValue 'string', 'app_name', 'No Paz'
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     // The pages are the web app's own files.
     sourceSets.main.assets.srcDirs = ['../../public']
     androidResources {
