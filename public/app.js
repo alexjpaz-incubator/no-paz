@@ -189,6 +189,8 @@ $('sound').hidden = !IN_APP;
 $('sound').onclick = () => window.NoPaz.sound();
 $('get').hidden = IN_APP || !/Android/.test(navigator.userAgent);
 $('open').hidden = IN_APP;
+$('version').hidden = !IN_APP;
+if (IN_APP) $('version').textContent = `Version ${window.NoPaz.version()}`;
 
 drawPresets();
 paint();
