@@ -55,10 +55,9 @@ adb logcat -c
 adb shell am broadcast -n "$receiver" -a com.agentjpaz.nopaz.NUDGE
 wait_for "the nudge shows" 10 yes "Time to move" notification --noredact
 wait_for "it doesn't ring yet" 1 no "$app.*RingService" activity services "$app"
+# No deep sleep to try: Android refuses it ("stopped at INACTIVE") while an alarm clock is about to go off.
 adb shell dumpsys battery unplug
 adb shell input keyevent KEYCODE_SLEEP
-adb shell cmd deviceidle enable > /dev/null # off on some images
-adb shell cmd deviceidle force-idle
 
 wait_for "it rings, with the screen off" 60 yes "isForeground=true" activity services "$app"
 wait_for "it has the sound, so music pauses" 5 yes "pack: $app.*GAIN_TRANSIENT" audio
