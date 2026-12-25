@@ -39,7 +39,9 @@ import java.util.function.Supplier;
 final class SettingsPage {
     static final int[] RING_FOR = {30, 60, 120, 300, 0};
     private static final String[] SOUNDS = {"tone", "alarm", "", "none"}; // "": one that is chosen
-    private static final String[] VIBRATIONS = {"strong", "gentle", "off"};
+    private static final String[] VIBRATIONS = {"erratic", "strong", "gentle", "off"};
+    static final int[] WAITS = {15, 30, 45, 60, 120, 180, 300, 600, 900};
+    private static final int MOST_STEPS = 6;
 
     private final MainActivity activity;
     private final ViewGroup list;
@@ -47,6 +49,8 @@ final class SettingsPage {
     private final ActivityResultLauncher<Intent> sounds;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ViewGroup rows;
+    private android.widget.LinearLayout steps;
+    private String stepsDrawn;
 
     SettingsPage(MainActivity activity, ViewGroup list) {
         this.activity = activity;
@@ -79,16 +83,27 @@ final class SettingsPage {
         row(R.string.quiet_to, () -> time(Store.quietTo(activity)), () -> pickTime("quietTo", Store.quietTo(activity)));
 
         group(R.string.group_ring);
-        row(R.string.ring_wait, () -> activity.seconds(Store.ring(activity)),
-                () -> activity.choose(R.string.ring_after, "ring", MainActivity.RING, Store.ring(activity)));
+        TextView hint = new TextView(activity);
+        hint.setText(R.string.steps_hint);
+        hint.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                hint, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        hint.setPadding(dp(20), 0, dp(20), dp(4));
+        rows.addView(hint);
+        steps = new android.widget.LinearLayout(activity);
+        steps.setOrientation(android.widget.LinearLayout.VERTICAL);
+        steps.setId(R.id.steps);
+        rows.addView(steps);
+        drawn.add(this::drawSteps);
+        Button add = button(com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        add.setId(R.id.step_add);
+        add.setText(R.string.step_add);
+        add.setOnClickListener(view -> editStep(-1));
+        drawn.add(() -> add.setEnabled(Store.steps(activity).length() < MOST_STEPS));
         row(R.string.ring_for, () -> activity.ringFor(Store.ringFor(activity)),
                 () -> activity.choose(R.string.ring_for, "ringFor", RING_FOR, Store.ringFor(activity)));
         row(R.string.ring_sound, this::soundName, this::chooseSound);
         loudness();
         toggle(R.string.rising, "rising", () -> Store.rising(activity));
-        row(R.string.vibration, () -> vibrations()[Math.max(0, indexOf(VIBRATIONS, Store.vibrate(activity)))],
-                () -> activity.choose(R.string.vibration, vibrations(), indexOf(VIBRATIONS, Store.vibrate(activity)),
-                        which -> activity.change("vibrate", VIBRATIONS[which])));
         Button ring = button(com.google.android.material.R.attr.materialButtonTonalStyle);
         ring.setId(R.id.ring_now);
         ring.setOnClickListener(view -> {
@@ -113,6 +128,136 @@ final class SettingsPage {
         for (Runnable row : drawn) {
             row.run();
         }
+    }
+
+    private int dp(int size) {
+        return Math.round(size * activity.getResources().getDisplayMetrics().density);
+    }
+
+    /** The steps, one row each. Only when they changed: new rows under a finger would lose its tap. */
+    private void drawSteps() {
+        JSONArray now = Store.steps(activity);
+        if (now.toString().equals(stepsDrawn)) {
+            return;
+        }
+        stepsDrawn = now.toString();
+        steps.removeAllViews();
+        for (int i = 0; i < now.length(); i++) {
+            JSONObject step = now.optJSONObject(i);
+            View row = activity.getLayoutInflater().inflate(R.layout.row_setting, steps, false);
+            row.<TextView>findViewById(R.id.label)
+                    .setText(activity.getString(R.string.step_after, activity.seconds(step.optInt("after"))));
+            TextView does = row.findViewById(R.id.value);
+            does.setMaxWidth(dp(230));
+            does.setText(does(step));
+            int index = i;
+            row.setOnClickListener(view -> editStep(index));
+            steps.addView(row);
+        }
+    }
+
+    /** "Erratic vibration, sound". */
+    String does(JSONObject step) {
+        int vibrates;
+        switch (step.optString("vibrate")) {
+            case "erratic":
+                vibrates = R.string.does_erratic;
+                break;
+            case "strong":
+                vibrates = R.string.does_strong;
+                break;
+            case "gentle":
+                vibrates = R.string.does_gentle;
+                break;
+            default:
+                return activity.getString(step.optBoolean("sound") ? R.string.does_sound : R.string.nothing);
+        }
+        return step.optBoolean("sound") ? activity.getString(R.string.does_both, activity.getString(vibrates))
+                : activity.getString(vibrates);
+    }
+
+    /** A dialog for one step, or for a new one at -1. */
+    private void editStep(int index) {
+        JSONArray all = Store.steps(activity);
+        JSONObject old = all.optJSONObject(index);
+        int[] after = {old == null ? Math.min(900, Store.ring(activity) == 0 ? 45 : lastAfter(all) * 2) : old.optInt("after")};
+        String[] vibrate = {old == null ? "strong" : old.optString("vibrate", "off")};
+        android.widget.LinearLayout form = new android.widget.LinearLayout(activity);
+        form.setOrientation(android.widget.LinearLayout.VERTICAL);
+        form.setPadding(0, dp(8), 0, 0);
+
+        View wait = activity.getLayoutInflater().inflate(R.layout.row_setting, form, false);
+        wait.setId(R.id.step_wait);
+        wait.<TextView>findViewById(R.id.label).setText(R.string.step_wait);
+        TextView waitValue = wait.findViewById(R.id.value);
+        waitValue.setText(activity.seconds(after[0]));
+        wait.setOnClickListener(view -> {
+            String[] names = new String[WAITS.length];
+            int checked = -1;
+            for (int i = 0; i < WAITS.length; i++) {
+                names[i] = activity.seconds(WAITS[i]);
+                checked = WAITS[i] == after[0] ? i : checked;
+            }
+            activity.choose(R.string.step_wait, names, checked, which -> {
+                after[0] = WAITS[which];
+                waitValue.setText(names[which]);
+            });
+        });
+        form.addView(wait);
+
+        View shake = activity.getLayoutInflater().inflate(R.layout.row_setting, form, false);
+        shake.setId(R.id.step_vibrate);
+        shake.<TextView>findViewById(R.id.label).setText(R.string.vibration);
+        TextView shakeValue = shake.findViewById(R.id.value);
+        shakeValue.setText(vibrations()[Math.max(0, indexOf(VIBRATIONS, vibrate[0]))]);
+        shake.setOnClickListener(view -> activity.choose(R.string.vibration, vibrations(),
+                indexOf(VIBRATIONS, vibrate[0]), which -> {
+                    vibrate[0] = VIBRATIONS[which];
+                    shakeValue.setText(vibrations()[which]);
+                }));
+        form.addView(shake);
+
+        MaterialSwitch sound = (MaterialSwitch) activity.getLayoutInflater().inflate(R.layout.row_switch, form, false);
+        sound.setId(R.id.step_sound);
+        sound.setText(R.string.step_sound);
+        sound.setChecked(old != null && old.optBoolean("sound"));
+        form.addView(sound);
+
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle(old == null ? R.string.step_new : R.string.step_change)
+                .setView(form)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save, (view, which) ->
+                        saveSteps(all, index, Store.step(after[0], vibrate[0], sound.isChecked())));
+        if (old != null) {
+            dialog.setNeutralButton(R.string.delete, (view, which) -> {
+                JSONObject before = Store.config(activity);
+                saveSteps(all, index, null);
+                activity.say(activity.getString(R.string.step_deleted)).setAction(R.string.undo, undo -> {
+                    Store.save(activity, before);
+                    activity.draw();
+                });
+            });
+        }
+        dialog.show();
+    }
+
+    private static int lastAfter(JSONArray steps) {
+        return steps.optJSONObject(steps.length() - 1).optInt("after");
+    }
+
+    /** Puts the step in place of the one at the index, or adds it at -1. Without a step, that one goes. */
+    private void saveSteps(JSONArray all, int index, JSONObject step) {
+        JSONArray steps = new JSONArray();
+        for (int i = 0; i < all.length(); i++) {
+            if (i != index) {
+                steps.put(all.optJSONObject(i));
+            }
+        }
+        if (step != null) {
+            steps.put(step);
+        }
+        activity.change("steps", steps);
     }
 
     private void group(int title) {
@@ -183,7 +328,7 @@ final class SettingsPage {
         Button button = new com.google.android.material.button.MaterialButton(activity, null, style);
         ViewGroup.MarginLayoutParams params = new ViewGroup.MarginLayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.round(52 * activity.getResources().getDisplayMetrics().density));
-        int margin = rows == list ? 0 : Math.round(16 * activity.getResources().getDisplayMetrics().density);
+        int margin = rows == list ? 0 : dp(16);
         params.setMargins(margin, margin / 2, margin, 0);
         rows.addView(button, new android.widget.LinearLayout.LayoutParams(params));
         return button;
@@ -207,7 +352,7 @@ final class SettingsPage {
     }
 
     private String[] vibrations() {
-        return new String[] {activity.getString(R.string.vibrate_strong), activity.getString(R.string.vibrate_gentle),
+        return new String[] {activity.getString(R.string.vibrate_erratic), activity.getString(R.string.vibrate_strong), activity.getString(R.string.vibrate_gentle),
             activity.getString(R.string.vibrate_off)};
     }
 

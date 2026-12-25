@@ -91,7 +91,8 @@ final class Nudges {
     private static void ringLater(Context context, long now, int number) {
         int seconds = Store.ring(context);
         if (seconds > 0) {
-            Store.prefs(context).edit().putLong("ring", now + seconds * 1000L).putInt("move", number).apply();
+            Store.prefs(context).edit().putLong("ring", now + seconds * 1000L).putLong("nudged", now)
+                    .putInt("move", number).apply();
             alarms(context).setAlarmClock(
                     new AlarmManager.AlarmClockInfo(now + seconds * 1000L, MainActivity.open(context)),
                     broadcast(context, NudgeReceiver.RING));
@@ -114,7 +115,7 @@ final class Nudges {
     }
 
     private static void answered(Context context) {
-        Store.prefs(context).edit().remove("ring").apply();
+        Store.prefs(context).edit().remove("ring").remove("trial").apply();
         alarms(context).cancel(broadcast(context, NudgeReceiver.RING));
         RingService.stop(context);
         notifications(context).cancel(NUDGE);
@@ -171,10 +172,11 @@ final class Nudges {
                 .toInstant().toEpochMilli();
     }
 
-    /** Rings right now, to hear the settings. */
+    /** Plays the steps right now, a few seconds of each, to hear the settings. */
     static synchronized void tryRing(Context context) {
         answered(context);
-        Store.prefs(context).edit().putLong("ring", clock.millis()).putInt("move", 1).apply();
+        Store.prefs(context).edit().putLong("ring", clock.millis()).putLong("nudged", clock.millis())
+                .putBoolean("trial", true).putInt("move", 1).apply();
         RingService.start(context);
     }
 

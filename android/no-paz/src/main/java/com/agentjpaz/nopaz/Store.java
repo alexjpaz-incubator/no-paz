@@ -11,13 +11,15 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 /** The timers and settings, for the page and the widget alike. Until something is changed they are the web app's defaults.json. */
 final class Store {
     static final int MIN_MINUTES = 1;
     static final int MAX_MINUTES = 60;
     /** Everything in the settings but the timers. Without one of these, it is as it was at first. */
-    static final String[] SETTINGS = {"minutes", "hours", "ring", "ringFor", "sound", "volume", "rising", "vibrate",
+    static final String[] SETTINGS = {"minutes", "hours", "ring", "ringFor", "sound", "volume", "rising", "vibrate", "steps",
         "quiet", "quietFrom", "quietTo", "moves"};
 
     private Store() {}
@@ -68,12 +70,48 @@ final class Store {
         return Math.max(0, config(context).optInt("hours", 8));
     }
 
-    /** How many seconds a nudge may be ignored before it rings. 0: it never rings. */
+    /** How many seconds a nudge may be ignored before the first step. 0: nothing happens. */
     static int ring(Context context) {
-        return Math.max(0, config(context).optInt("ring", 45));
+        JSONArray steps = steps(context);
+        return steps.length() == 0 ? 0 : steps.optJSONObject(0).optInt("after");
     }
 
-    /** How many seconds it rings. 0: until "I moved". */
+    /**
+     * What happens to a nudge that is ignored, in order: "after" so many seconds, the phone vibrates ("erratic",
+     * "strong", "gentle" or "off") and plays the sound or not, until the next step. Until some are saved: it vibrates
+     * erratically after the old "ring" setting, and the sound starts after five minutes.
+     */
+    static JSONArray steps(Context context) {
+        JSONObject config = config(context);
+        JSONArray saved = config.optJSONArray("steps");
+        List<JSONObject> steps = new ArrayList<>();
+        if (saved == null) {
+            int first = Math.max(0, config.optInt("ring", 45));
+            if (first > 0) {
+                steps.add(step(first, "erratic", false));
+                steps.add(step(Math.max(300, first * 2), "erratic", true));
+            }
+        } else {
+            for (int i = 0; i < saved.length(); i++) {
+                JSONObject step = saved.optJSONObject(i);
+                if (step != null && step.optInt("after") > 0) {
+                    steps.add(step);
+                }
+            }
+            steps.sort((a, b) -> a.optInt("after") - b.optInt("after"));
+        }
+        return new JSONArray(steps);
+    }
+
+    static JSONObject step(int after, String vibrate, boolean sound) {
+        try {
+            return new JSONObject().put("after", after).put("vibrate", vibrate).put("sound", sound);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** How many seconds it goes on after the last step began. 0: until "I moved". */
     static int ringFor(Context context) {
         return Math.max(0, config(context).optInt("ringFor", 60));
     }
@@ -91,11 +129,6 @@ final class Store {
     /** True if the ringing starts quiet and gets louder. */
     static boolean rising(Context context) {
         return config(context).optBoolean("rising", true);
-    }
-
-    /** "strong", "gentle" or "off": how it vibrates while it rings. */
-    static String vibrate(Context context) {
-        return config(context).optString("vibrate", "strong");
     }
 
     /** True if no nudges come between quietFrom and quietTo, which are minutes after midnight. */
