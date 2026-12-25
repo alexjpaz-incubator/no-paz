@@ -42,6 +42,7 @@ import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.slider.Slider;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
@@ -220,7 +221,8 @@ public class NoPazTest {
     }
 
     @Test
-    public void theRingPausesMusicAndVibratesUntilItEnds() {
+    public void theRingPausesMusicAndVibratesUntilItEnds() throws Exception {
+        Store.save(app, Store.config(app).put("steps", new JSONArray().put(Store.step(45, "strong", true))));
         ServiceController<RingService> ring = Robolectric.buildService(RingService.class).create().startCommand(0, 1);
         ShadowAudioManager audio = shadowOf(app.getSystemService(AudioManager.class));
         ShadowAudioManager.AudioFocusRequest focus = audio.getLastAudioFocusRequest();
@@ -410,16 +412,13 @@ public class NoPazTest {
         minutes.setValue(7); // not by a finger
         assertEquals(10, Store.minutes(app));
 
+        assertEquals("2 steps", text(screen, R.id.ring_value));
         screen.find(R.id.ring).performClick();
-        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-        assertEquals("the one that is set is checked", 2, dialog.getListView().getCheckedItemPosition());
-        assertEquals("1 minute", dialog.getListView().getAdapter().getItem(3).toString());
-        shadowOf(dialog.getListView()).performItemClick(3);
-        assertEquals(60, Store.ring(app));
-        assertEquals("1 minute", text(screen, R.id.ring_value));
+        assertEquals("the steps are in the settings", 2, screen.<ViewPager2>find(R.id.pager).getCurrentItem());
 
         screen.find(R.id.hours).performClick();
-        dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertEquals("the one that is set is checked", 3, dialog.getListView().getCheckedItemPosition());
         shadowOf(dialog.getListView()).performItemClick(5);
         assertEquals(0, Store.hours(app));
         assertEquals("When I say so", text(screen, R.id.hours_value));
@@ -527,11 +526,11 @@ public class NoPazTest {
     @Test
     public void theSettingsPageChangesHowItRings() throws Exception {
         MainActivity screen = screen();
-        assertEquals("1 minute", text(setting(screen, "Ring for"), R.id.value));
-        setting(screen, "Ring for").performClick();
+        assertEquals("1 minute", text(setting(screen, "After the last step, go on for"), R.id.value));
+        setting(screen, "After the last step, go on for").performClick();
         pick(4);
         assertEquals(0, Store.ringFor(app));
-        assertEquals("Until I move", text(setting(screen, "Ring for"), R.id.value));
+        assertEquals("Until I move", text(setting(screen, "After the last step, go on for"), R.id.value));
         assertEquals(RingService.LONGEST, RingService.lasts(app));
 
         assertEquals("No Paz tone", text(setting(screen, "Sound"), R.id.value));
@@ -542,9 +541,6 @@ public class NoPazTest {
         pick(2);
         assertEquals(RingtoneManager.ACTION_RINGTONE_PICKER, shadowOf(app).getNextStartedActivity().getAction());
 
-        setting(screen, "Vibration").performClick();
-        pick(1);
-        assertEquals("gentle", Store.vibrate(app));
         ((CompoundButton) setting(screen, "Start quiet and get louder")).setChecked(false);
         assertFalse(Store.rising(app));
         assertEquals("Loudness: 100% of the alarm volume",
@@ -562,16 +558,96 @@ public class NoPazTest {
     }
 
     @Test
-    public void theRingFollowsTheSettings() throws Exception {
-        Store.save(app, Store.config(app).put("ringFor", 30).put("vibrate", "off").put("sound", "none"));
+    public void atFirstItVibratesErraticallyAndTheSoundComesAfterFiveMinutes() throws Exception {
+        assertEquals("[{\"after\":45,\"vibrate\":\"erratic\",\"sound\":false},"
+                + "{\"after\":300,\"vibrate\":\"erratic\",\"sound\":true}]", Store.steps(app).toString());
+        assertEquals(45, Store.ring(app));
+        Store.save(app, Store.config(app).put("ring", 30)); // set before there were steps
+        assertEquals(30, Store.ring(app));
+        Store.save(app, Store.config(app).put("ring", 0));
+        assertEquals("never is still never", 0, Store.steps(app).length());
+        assertNotNull(RingService.vibration("erratic"));
+        assertNull(RingService.vibration("off"));
+    }
+
+    @Test
+    public void theStepsComeOneAfterTheOther() throws Exception {
+        long nudge = nudged();
+        ShadowAudioManager audio = shadowOf(app.getSystemService(AudioManager.class));
+        ShadowVibrator vibrator = shadowOf(app.getSystemService(Vibrator.class));
+        ringNow(nudge);
+        ServiceController<RingService> ring = Robolectric.buildService(RingService.class).create().startCommand(0, 1);
+        assertTrue(vibrator.isVibrating());
+        assertNull("no sound yet", audio.getLastAudioFocusRequest());
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(254));
+        assertNull(audio.getLastAudioFocusRequest());
+        at(nudge + 300_000);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        assertNotNull("five minutes after the nudge", audio.getLastAudioFocusRequest());
+        assertFalse(shadowOf(ring.get()).isStoppedBySelf());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RingService.lasts(app)));
+        assertTrue(shadowOf(ring.get()).isStoppedBySelf());
+        ring.destroy();
+    }
+
+    @Test
+    public void aTrialPlaysAFewSecondsOfEachStep() throws Exception {
         at(1_000_000);
         Nudges.tryRing(app);
-        RingService service = Robolectric.buildService(RingService.class).create().startCommand(0, 1).get();
+        ServiceController<RingService> ring = Robolectric.buildService(RingService.class).create().startCommand(0, 1);
+        ShadowAudioManager audio = shadowOf(app.getSystemService(AudioManager.class));
         assertTrue(RingService.on);
-        assertFalse("no vibration", shadowOf(app.getSystemService(Vibrator.class)).isVibrating());
-        assertEquals(30_000, RingService.lasts(app));
-        service.onDestroy();
+        assertNull(audio.getLastAudioFocusRequest());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6));
+        assertNotNull("the second step", audio.getLastAudioFocusRequest());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6));
+        assertTrue(shadowOf(ring.get()).isStoppedBySelf());
+        ring.destroy();
         assertFalse(RingService.on);
+    }
+
+    @Test
+    public void theBuilderChangesAddsAndRemovesSteps() throws Exception {
+        MainActivity screen = screen();
+        ViewGroup steps = screen.find(R.id.steps);
+        assertEquals(2, steps.getChildCount());
+        assertEquals("After 45 seconds", text(steps.getChildAt(0), R.id.label));
+        assertEquals("Erratic vibration", text(steps.getChildAt(0), R.id.value));
+        assertEquals("Erratic vibration, sound", text(steps.getChildAt(1), R.id.value));
+
+        steps.getChildAt(0).performClick();
+        AlertDialog editor = (AlertDialog) ShadowDialog.getLatestDialog();
+        editor.findViewById(R.id.step_wait).performClick();
+        pick(1); // 30 seconds
+        editor.findViewById(R.id.step_vibrate).performClick();
+        pick(2); // gentle
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("{\"after\":30,\"vibrate\":\"gentle\",\"sound\":false}", Store.steps(app).getJSONObject(0).toString());
+        assertEquals("After 30 seconds", text(steps.getChildAt(0), R.id.label));
+
+        screen.find(R.id.step_add).performClick();
+        editor = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertEquals("twice the last wait", "10 minutes", text(editor.findViewById(R.id.step_wait), R.id.value));
+        editor.findViewById(R.id.step_wait).performClick();
+        pick(3); // 1 minute: it goes between the others
+        ((CompoundButton) editor.findViewById(R.id.step_sound)).setChecked(true);
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(3, steps.getChildCount());
+        assertEquals("After 1 minute", text(steps.getChildAt(1), R.id.label));
+        assertEquals("Strong vibration, sound", text(steps.getChildAt(1), R.id.value));
+        assertEquals("3 steps", text(screen, R.id.ring_value));
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(2, false);
+        picture(screen, "steps");
+
+        steps.getChildAt(2).performClick();
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(2, Store.steps(app).length());
+        screen.findViewById(com.google.android.material.R.id.snackbar_action).performClick();
+        assertEquals("undone", 3, Store.steps(app).length());
     }
 
     @Test

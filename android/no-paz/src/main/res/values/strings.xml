@@ -27,7 +27,12 @@
     <string name="keep_moving">Keep moving</string>
     <string name="every">Nudge me every %d min</string>
     <string name="stop_after">Stop after</string>
-    <string name="ring_after">If I don\'t move, ring after</string>
+    <string name="ring_after">If I don\'t move</string>
+    <string name="nothing">Nothing</string>
+    <plurals name="steps">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
     <string name="until_you_move">until you move</string>
     <string name="no_moves">No moves yet today.</string>
     <string name="today">Today: nudged %1$s, moved %2$s.</string>
@@ -53,8 +58,8 @@
     <string name="timers_hint">Tap one to start it in your clock app. Hold one to change it.</string>
     <string name="version">Version %s</string>
     <string name="test_nudge">Test a nudge</string>
-    <string name="test_sent">A test nudge is out. Ignore it, and it rings in %s.</string>
-    <string name="test_sent_silent">A test nudge is out. It won\'t ring: ringing is set to Never.</string>
+    <string name="test_sent">A test nudge is out. Ignore it, and your steps start in %s.</string>
+    <string name="test_sent_silent">A test nudge is out. Nothing more happens: there are no steps.</string>
     <string name="add_widget">Add the widget to the home screen</string>
 
     <!-- The drawer and the settings -->
@@ -74,8 +79,20 @@
     <string name="quiet_from">From</string>
     <string name="quiet_to">Until</string>
     <string name="group_ring">If I don\'t move</string>
-    <string name="ring_wait">Ring after</string>
-    <string name="ring_for">Ring for</string>
+    <string name="steps_hint">A nudge you don\'t answer goes through these steps, until you tap I moved.</string>
+    <string name="step_after">After %s</string>
+    <string name="step_add">Add a step</string>
+    <string name="step_new">New step</string>
+    <string name="step_change">Change step</string>
+    <string name="step_wait">Starts after</string>
+    <string name="step_sound">Play the sound</string>
+    <string name="does_erratic">Erratic vibration</string>
+    <string name="does_strong">Strong vibration</string>
+    <string name="does_gentle">Gentle vibration</string>
+    <string name="does_sound">Sound</string>
+    <string name="does_both">%s, sound</string>
+    <string name="step_deleted">The step is gone.</string>
+    <string name="ring_for">After the last step, go on for</string>
     <string name="until_moved">Until I move</string>
     <string name="ring_sound">Sound</string>
     <string name="sound_tone">No Paz tone</string>
@@ -87,11 +104,12 @@
     <string name="loudness">Loudness: %d%% of the alarm volume</string>
     <string name="rising">Start quiet and get louder</string>
     <string name="vibration">Vibration</string>
+    <string name="vibrate_erratic">Erratic</string>
     <string name="vibrate_strong">Strong</string>
     <string name="vibrate_gentle">Gentle</string>
     <string name="vibrate_off">Off</string>
-    <string name="ring_now">Ring now, to hear it</string>
-    <string name="ring_stop">Stop ringing</string>
+    <string name="ring_now">Try it now, a few seconds of each step</string>
+    <string name="ring_stop">Stop</string>
     <string name="reset">Back to the usual settings</string>
     <string name="reset_done">The settings are as they were at first. Your timers are untouched.</string>
 

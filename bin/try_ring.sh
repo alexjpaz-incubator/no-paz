@@ -39,7 +39,7 @@ prefs=$(mktemp)
 cat > "$prefs" << XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-  <string name="config">{&quot;minutes&quot;:5,&quot;hours&quot;:0,&quot;ring&quot;:30,&quot;presets&quot;:[]}</string>
+  <string name="config">{&quot;minutes&quot;:5,&quot;hours&quot;:0,&quot;steps&quot;:[{&quot;after&quot;:30,&quot;vibrate&quot;:&quot;strong&quot;,&quot;sound&quot;:true}],&quot;presets&quot;:[]}</string>
   <int name="minutes" value="5" />
   <long name="next" value="$(($(adb shell date +%s) * 1000 - 1000))" />
 </map>

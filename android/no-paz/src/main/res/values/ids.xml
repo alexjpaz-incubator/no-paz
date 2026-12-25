@@ -5,4 +5,9 @@
     <item name="reset" type="id" />
     <item name="loudness" type="id" />
     <item name="words" type="id" />
+    <item name="steps" type="id" />
+    <item name="step_add" type="id" />
+    <item name="step_wait" type="id" />
+    <item name="step_vibrate" type="id" />
+    <item name="step_sound" type="id" />
 </resources>

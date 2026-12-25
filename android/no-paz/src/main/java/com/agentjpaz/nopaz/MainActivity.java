@@ -54,7 +54,6 @@ import java.util.Locale;
 public final class MainActivity extends AppCompatActivity {
     static final String START = "com.agentjpaz.nopaz.START";
     static final int[] HOURS = {1, 2, 4, 8, 12, 0};
-    static final int[] RING = {15, 30, 45, 60, 120, 300, 0};
     private static final int[] PAGES = {R.layout.page_nudges, R.layout.page_timers, R.layout.page_settings};
     private static final int[] PAGE_ITEMS = {R.id.page_nudges, R.id.page_timers, R.id.page_settings};
     private static final int[] PAGE_NAMES = {R.string.keep_moving, R.string.timers, R.string.settings};
@@ -159,7 +158,7 @@ public final class MainActivity extends AppCompatActivity {
             }
         });
         find(R.id.hours).setOnClickListener(view -> choose(R.string.stop_after, "hours", HOURS, Store.hours(this)));
-        find(R.id.ring).setOnClickListener(view -> choose(R.string.ring_after, "ring", RING, Store.ring(this)));
+        find(R.id.ring).setOnClickListener(view -> pager.setCurrentItem(2)); // the steps are in the settings
         find(R.id.start).setOnClickListener(view -> startNudges());
         find(R.id.stop).setOnClickListener(view -> {
             Nudges.stop(this);
@@ -223,7 +222,9 @@ public final class MainActivity extends AppCompatActivity {
         text(R.id.every, getString(R.string.every, minutes));
         this.<Slider>find(R.id.minutes).setValue(minutes);
         text(R.id.hours_value, hours(Store.hours(this)));
-        text(R.id.ring_value, seconds(Store.ring(this)));
+        int steps = Store.steps(this).length();
+        text(R.id.ring_value, steps == 0 ? getString(R.string.nothing)
+                : getResources().getQuantityString(R.plurals.steps, steps, steps));
         if (running) {
             long left = Math.max(0, Nudges.next(this) - Nudges.clock.millis());
             long seconds = (left + 999) / 1000;

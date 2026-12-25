@@ -16,11 +16,15 @@ import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.IOException;
+import java.util.Random;
 
 /**
- * The nudge that was ignored, now as an alarm: it pauses music, plays a sound that gets louder and vibrates hard,
- * until "I moved", "Stop" or a minute has passed. The settings page changes each of those.
+ * The nudge that was ignored, now as an alarm. It goes through the steps of the settings page: each vibrates in its
+ * way, and may play a sound that pauses music and gets louder. It ends on "I moved", "Stop", or some time after the last step.
  */
 public final class RingService extends Service {
     static final long LONGEST = 30 * 60_000; // "until I move" ends too, for the battery's sake
@@ -32,7 +36,9 @@ public final class RingService extends Service {
     private static final long[] GENTLE = {0, 250, 1750};
     private static final int[] GENTLE_FORCE = {0, 110, 0};
 
-    static volatile boolean on; // true while it rings
+    private static final long TRIAL = 6_000; // of each step, for "Try it now"
+
+    static volatile boolean on; // true while it is at it
 
     // As an alarm, it is heard with the ringer off, and may vibrate and play from the background.
     private static final AudioAttributes ALARM = new AudioAttributes.Builder()
@@ -44,8 +50,13 @@ public final class RingService extends Service {
     private PowerManager.WakeLock awake;
     private AudioFocusRequest focus;
     private MediaPlayer player;
+    private final Runnable louder = this::louder;
     private float volume;
     private float loudest;
+    private JSONArray steps;
+    private boolean trial;
+    private long nudged;
+    private long end; // how long the last step goes on
 
     static void start(Context context) {
         context.startForegroundService(new Intent(context, RingService.class));
@@ -59,23 +70,75 @@ public final class RingService extends Service {
     public int onStartCommand(Intent intent, int flags, int id) {
         startForeground(Nudges.RINGING, Nudges.ringing(this));
         if (awake != null) {
-            return START_NOT_STICKY; // it is ringing already
+            return START_NOT_STICKY; // it is at it already
         }
+        steps = Store.steps(this);
+        if (steps.length() == 0) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        trial = Store.prefs(this).getBoolean("trial", false);
+        long now = Nudges.clock.millis();
+        nudged = Store.prefs(this).getLong("nudged", now);
+        end = trial ? TRIAL : lasts(this);
         awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "no-paz:ring");
+        awake.acquire(Math.max(0, starts(steps.length() - 1) - now) + end + 5_000);
         on = true;
-        long lasts = lasts(this);
-        awake.acquire(lasts + 5_000);
-        String vibrate = Store.vibrate(this);
-        if (!vibrate.equals("off")) {
-            boolean gentle = vibrate.equals("gentle");
-            getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(
-                    gentle ? GENTLE : STRONG, gentle ? GENTLE_FORCE : STRONG_FORCE, 0), ALARM);
+        int step = 0; // the one that is due, if this starts late
+        while (step + 1 < steps.length() && starts(step + 1) <= now) {
+            step++;
         }
-        if (!Store.sound(this).equals("none")) {
-            playOverMusic();
-        }
-        handler.postDelayed(this::giveUp, lasts);
+        begin(step);
         return START_NOT_STICKY;
+    }
+
+    /** When a step begins. A trial has a few seconds of each. */
+    private long starts(int step) {
+        return trial ? nudged + step * TRIAL : nudged + steps.optJSONObject(step).optInt("after") * 1000L;
+    }
+
+    private void begin(int number) {
+        JSONObject step = steps.optJSONObject(number);
+        Vibrator vibrator = getSystemService(Vibrator.class);
+        vibrator.cancel();
+        VibrationEffect effect = vibration(step.optString("vibrate", "off"));
+        if (effect != null) {
+            vibrator.vibrate(effect, ALARM);
+        }
+        if (step.optBoolean("sound") && !Store.sound(this).equals("none")) {
+            if (player == null) {
+                playOverMusic();
+            }
+        } else {
+            quiet();
+        }
+        if (number + 1 < steps.length()) {
+            handler.postDelayed(() -> begin(number + 1), Math.max(0, starts(number + 1) - Nudges.clock.millis()));
+        } else {
+            handler.postDelayed(this::giveUp, end);
+        }
+    }
+
+    static VibrationEffect vibration(String kind) {
+        switch (kind) {
+            case "strong":
+                return VibrationEffect.createWaveform(STRONG, STRONG_FORCE, 0);
+            case "gentle":
+                return VibrationEffect.createWaveform(GENTLE, GENTLE_FORCE, 0);
+            case "erratic":
+                // Never the same twice, so it can't be tuned out: bursts and gaps of any length and strength.
+                Random random = new Random();
+                long[] times = new long[80];
+                int[] forces = new int[80];
+                for (int i = 0; i < times.length; i += 2) {
+                    times[i] = 40 + random.nextInt(random.nextInt(4) == 0 ? 900 : 250);
+                    times[i + 1] = 30 + random.nextInt(random.nextInt(3) == 0 ? 700 : 200);
+                    forces[i + 1] = 70 + random.nextInt(186);
+                }
+                return VibrationEffect.createWaveform(times, forces, 0);
+            default:
+                return null;
+        }
     }
 
     static long lasts(Context context) {
@@ -126,14 +189,24 @@ public final class RingService extends Service {
         volume = Store.rising(this) ? QUIETEST * loudest : loudest;
         player.setVolume(volume, volume);
         player.start();
-        handler.postDelayed(this::louder, LOUDER_EVERY);
+        handler.postDelayed(louder, LOUDER_EVERY);
     }
 
     private void louder() {
         if (player != null && volume < loudest) {
             volume = Math.min(loudest, volume + LOUDER_BY * loudest);
             player.setVolume(volume, volume);
-            handler.postDelayed(this::louder, LOUDER_EVERY);
+            handler.postDelayed(louder, LOUDER_EVERY);
+        }
+    }
+
+    /** No sound, and other apps may play again. */
+    private void quiet() {
+        silence();
+        handler.removeCallbacks(louder);
+        if (focus != null) {
+            getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
+            focus = null;
         }
     }
 
