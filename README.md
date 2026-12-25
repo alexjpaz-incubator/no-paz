@@ -5,13 +5,14 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
 - **Keep moving**: pick the minutes and start. Each nudge suggests something small to do. **I moved** starts the
   clock again, and it counts your moves for the day. Nudges stop after 8 hours unless you choose otherwise.
 - **It insists**: if you don't tap **I moved** within 45 seconds (or 30, or 60), it rings for a minute. Choose **Never**
-  to be left alone. **Test a nudge** in the Android app's menu sends one right away, to try this.
+  to be left alone. **Test a nudge** in the Android app's drawer sends one right away, to try this.
 - **Timers**: name, length, icon and color. On the phone, a tap starts the timer in the phone's own clock app.
 
 ## The Android app
 
-`android/no-paz`, for Android 10 and later. Its screen is Android's own (Material 3 controls, `MainActivity` and
-`TimerSheet`), with the same things on it as the page. It reads `defaults.json` and `icons.json` from `public/`, and adds:
+`android/no-paz`, for Android 10 and later. Its screen is Android's own (Material 3 controls): three pages to swipe
+between, **Keep moving**, **Timers** and **Settings**, and a drawer that lists them (`MainActivity`, `TimerSheet`,
+`SettingsPage`). It reads `defaults.json` and `icons.json` from `public/`, and adds:
 
 - **A widget** that looks like PazTimer's: the first three timers, one tap each. Tap its title
   to start or stop the nudges; while they run, it counts down to the next one.
@@ -21,6 +22,10 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
 - **Ringing over music**: `RingService` rings as an alarm. Music pauses and goes on afterwards, the phone vibrates hard,
   and a sound gets louder, at the phone's alarm volume, with the ringer off too. During a call it only vibrates. It is
   tried on emulators by `.github/workflows/ring.yml`.
+- **Settings**, in the Android app only: nudges every 1 to 60 minutes, your own nudge messages, quiet hours with no
+  nudges, how long to wait before ringing and how long to ring (up to "until I move", which ends after 30 minutes),
+  the ring's sound (the app's tone, the phone's alarm sound, any sound on the phone, or none), its loudness, whether
+  it gets louder, and how it vibrates. **Ring now** plays it. **Back to the usual settings** can be undone.
 
 Timers and settings stay on the phone. The app uses the internet only to update itself, from this repo's
 [releases](https://github.com/alexjpaz-incubator/no-paz/releases). Allow it once, when it asks. From Android 12 updates

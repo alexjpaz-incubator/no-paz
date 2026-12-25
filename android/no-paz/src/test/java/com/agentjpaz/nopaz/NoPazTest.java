@@ -21,6 +21,14 @@ import android.media.AudioManager;
 import android.os.Looper;
 import android.os.Vibrator;
 import android.provider.AlarmClock;
+import android.media.RingtoneManager;
+import android.os.Vibrator;
+import android.widget.CompoundButton;
+import androidx.viewpager2.widget.ViewPager2;
+import com.google.android.material.tabs.TabLayout;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Chronometer;
@@ -30,7 +38,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.slider.Slider;
 
@@ -221,7 +229,7 @@ public class NoPazTest {
         ShadowVibrator vibrator = shadowOf(app.getSystemService(Vibrator.class));
         assertTrue(vibrator.isVibrating());
 
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RingService.LASTS));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RingService.lasts(app)));
         assertTrue("it gives up after a minute", shadowOf(ring.get()).isStoppedBySelf());
         ring.destroy();
         assertTrue(vibrator.isCancelled());
@@ -289,11 +297,11 @@ public class NoPazTest {
     }
 
     @Test
-    public void keepsToFiveToFifteenMinutes() throws Exception {
-        set(1, 0);
-        assertEquals(5, Store.minutes(app));
-        set(60, 0);
-        assertEquals(15, Store.minutes(app));
+    public void keepsToOneToSixtyMinutes() throws Exception {
+        set(0, 0);
+        assertEquals(1, Store.minutes(app));
+        set(90, 0);
+        assertEquals(60, Store.minutes(app));
     }
 
     @Test
@@ -346,6 +354,10 @@ public class NoPazTest {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
     }
 
+    private static String text(MainActivity screen, int id) {
+        return screen.<TextView>find(id).getText().toString();
+    }
+
     private static String text(View root, int id) {
         return root.<TextView>findViewById(id).getText().toString();
     }
@@ -353,28 +365,34 @@ public class NoPazTest {
     @Test
     public void theScreenStartsCountsDownAndStops() throws Exception {
         MainActivity screen = screen();
-        assertEquals("Nudge me every 10 min", text(screen.findViewById(R.id.root), R.id.every));
-        assertEquals("No moves yet today.", text(screen.findViewById(R.id.root), R.id.today));
-        assertEquals(View.GONE, screen.findViewById(R.id.moved).getVisibility());
+        assertEquals("Nudge me every 10 min", text(screen, R.id.every));
+        assertEquals("No moves yet today.", text(screen, R.id.today));
+        assertEquals(View.GONE, screen.find(R.id.moved).getVisibility());
         picture(screen, "start");
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(1, false);
+        picture(screen, "timers");
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(0, false);
+        screen.<androidx.drawerlayout.widget.DrawerLayout>find(R.id.drawer).openDrawer(androidx.core.view.GravityCompat.START, false);
+        picture(screen, "drawer");
+        screen.<androidx.drawerlayout.widget.DrawerLayout>find(R.id.drawer).closeDrawer(androidx.core.view.GravityCompat.START, false);
 
-        screen.findViewById(R.id.start).performClick();
+        screen.find(R.id.start).performClick();
         assertTrue(Nudges.running(app));
-        assertEquals(View.GONE, screen.findViewById(R.id.setup).getVisibility());
-        assertEquals("10:00", text(screen.findViewById(R.id.root), R.id.big));
+        assertEquals(View.GONE, screen.find(R.id.setup).getVisibility());
+        assertEquals("10:00", text(screen, R.id.big));
         at(Nudges.clock.millis() + 150_000);
         screen.draw();
-        assertEquals("7:30", text(screen.findViewById(R.id.root), R.id.big));
-        assertEquals(750, screen.<ProgressBar>findViewById(R.id.arc).getProgress());
+        assertEquals("7:30", text(screen, R.id.big));
+        assertEquals(750, screen.<ProgressBar>find(R.id.arc).getProgress());
         picture(screen, "running");
 
-        screen.findViewById(R.id.moved).performClick();
-        assertEquals("10:00", text(screen.findViewById(R.id.root), R.id.big));
-        assertEquals("Today: nudged 0 times, moved once.", text(screen.findViewById(R.id.root), R.id.today));
+        screen.find(R.id.moved).performClick();
+        assertEquals("10:00", text(screen, R.id.big));
+        assertEquals("Today: nudged 0 times, moved once.", text(screen, R.id.today));
 
-        screen.findViewById(R.id.stop).performClick();
+        screen.find(R.id.stop).performClick();
         assertFalse(Nudges.running(app));
-        assertEquals(View.VISIBLE, screen.findViewById(R.id.setup).getVisibility());
+        assertEquals(View.VISIBLE, screen.find(R.id.setup).getVisibility());
     }
 
     @Test
@@ -382,33 +400,33 @@ public class NoPazTest {
         MainActivity screen = screen();
         Nudges.start(app);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
-        assertEquals(View.VISIBLE, screen.findViewById(R.id.dial).getVisibility());
+        assertEquals(View.VISIBLE, screen.find(R.id.dial).getVisibility());
     }
 
     @Test
     public void theScreenChangesTheSettings() {
         MainActivity screen = screen();
-        Slider minutes = screen.findViewById(R.id.minutes);
+        Slider minutes = screen.find(R.id.minutes);
         minutes.setValue(7); // not by a finger
         assertEquals(10, Store.minutes(app));
 
-        screen.findViewById(R.id.ring).performClick();
+        screen.find(R.id.ring).performClick();
         AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-        assertEquals("the one that is set is checked", 1, dialog.getListView().getCheckedItemPosition());
-        assertEquals("1 minute", dialog.getListView().getAdapter().getItem(2).toString());
-        shadowOf(dialog.getListView()).performItemClick(2);
+        assertEquals("the one that is set is checked", 2, dialog.getListView().getCheckedItemPosition());
+        assertEquals("1 minute", dialog.getListView().getAdapter().getItem(3).toString());
+        shadowOf(dialog.getListView()).performItemClick(3);
         assertEquals(60, Store.ring(app));
-        assertEquals("1 minute", text(screen.findViewById(R.id.root), R.id.ring_value));
+        assertEquals("1 minute", text(screen, R.id.ring_value));
 
-        screen.findViewById(R.id.hours).performClick();
+        screen.find(R.id.hours).performClick();
         dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-        shadowOf(dialog.getListView()).performItemClick(4);
+        shadowOf(dialog.getListView()).performItemClick(5);
         assertEquals(0, Store.hours(app));
-        assertEquals("When I say so", text(screen.findViewById(R.id.root), R.id.hours_value));
+        assertEquals("When I say so", text(screen, R.id.hours_value));
     }
 
     private View tile(MainActivity screen, int index) {
-        ViewGroup rows = screen.findViewById(R.id.presets);
+        ViewGroup rows = screen.find(R.id.presets);
         return ((ViewGroup) rows.getChildAt(index / 3)).getChildAt(index % 3);
     }
 
@@ -449,7 +467,7 @@ public class NoPazTest {
         assertEquals("Eat", Store.presets(app).getJSONObject(0).getString("label"));
         assertEquals(5, Store.presets(app).length());
         shadowOf(Looper.getMainLooper()).idle();
-        screen.findViewById(com.google.android.material.R.id.snackbar_action).performClick();
+        screen.find(com.google.android.material.R.id.snackbar_action).performClick();
         assertEquals("undone", "Nap", Store.presets(app).getJSONObject(0).getString("label"));
         assertEquals("Nap", text(tile(screen, 0), R.id.label));
     }
@@ -457,7 +475,7 @@ public class NoPazTest {
     @Test
     public void theSheetMakesATimer() throws Exception {
         MainActivity screen = screen();
-        screen.findViewById(R.id.add).performClick();
+        screen.find(R.id.add).performClick();
         Dialog sheet = ShadowDialog.getLatestDialog();
         assertEquals(View.GONE, sheet.findViewById(R.id.places).getVisibility());
         sheet.<TextView>findViewById(R.id.length).setText("3");
@@ -472,12 +490,122 @@ public class NoPazTest {
     @Test
     public void theMenuSendsATestNudge() {
         MainActivity screen = screen();
-        MaterialToolbar toolbar = screen.findViewById(R.id.toolbar);
-        toolbar.getMenu().performIdentifierAction(R.id.test, 0);
+        NavigationView drawer = screen.find(R.id.drawer_menu);
+        drawer.getMenu().performIdentifierAction(R.id.test, 0);
         assertNotNull(shown(Nudges.NUDGE));
         assertTrue(Nudges.waiting(app));
         screen.draw();
-        assertEquals("to answer it", View.VISIBLE, screen.findViewById(R.id.moved).getVisibility());
+        assertEquals("to answer it", View.VISIBLE, screen.find(R.id.moved).getVisibility());
+    }
+
+    @Test
+    public void theDrawerAndSwipingChangeThePage() {
+        MainActivity screen = screen();
+        ViewPager2 pager = screen.find(R.id.pager);
+        NavigationView drawer = screen.find(R.id.drawer_menu);
+        assertEquals(3, pager.getAdapter().getItemCount());
+        assertTrue(drawer.getMenu().findItem(R.id.page_nudges).isChecked());
+        drawer.getMenu().performIdentifierAction(R.id.page_settings, 0);
+        assertEquals(2, pager.getCurrentItem());
+        pager.setCurrentItem(1, false); // as a swipe does
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(drawer.getMenu().findItem(R.id.page_timers).isChecked());
+        TabLayout tabs = screen.find(R.id.tabs);
+        assertEquals("Timers", tabs.getTabAt(tabs.getSelectedTabPosition()).getText().toString());
+    }
+
+    private View setting(MainActivity screen, String label) {
+        return screen.find(R.id.settings).findViewWithTag(label);
+    }
+
+    private void pick(int item) {
+        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        shadowOf(dialog.getListView()).performItemClick(item);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test
+    public void theSettingsPageChangesHowItRings() throws Exception {
+        MainActivity screen = screen();
+        assertEquals("1 minute", text(setting(screen, "Ring for"), R.id.value));
+        setting(screen, "Ring for").performClick();
+        pick(4);
+        assertEquals(0, Store.ringFor(app));
+        assertEquals("Until I move", text(setting(screen, "Ring for"), R.id.value));
+        assertEquals(RingService.LONGEST, RingService.lasts(app));
+
+        assertEquals("No Paz tone", text(setting(screen, "Sound"), R.id.value));
+        setting(screen, "Sound").performClick();
+        pick(3);
+        assertEquals("none", Store.sound(app));
+        setting(screen, "Sound").performClick();
+        pick(2);
+        assertEquals(RingtoneManager.ACTION_RINGTONE_PICKER, shadowOf(app).getNextStartedActivity().getAction());
+
+        setting(screen, "Vibration").performClick();
+        pick(1);
+        assertEquals("gentle", Store.vibrate(app));
+        ((CompoundButton) setting(screen, "Start quiet and get louder")).setChecked(false);
+        assertFalse(Store.rising(app));
+        assertEquals("Loudness: 100% of the alarm volume",
+                text((View) screen.find(R.id.loudness).getParent(), R.id.label));
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(2, false);
+        picture(screen, "settings");
+
+        screen.find(R.id.reset).performClick();
+        assertEquals("tone", Store.sound(app));
+        assertEquals(60, Store.ringFor(app));
+        assertEquals("the timers stay", 6, Store.presets(app).length());
+        shadowOf(Looper.getMainLooper()).idle();
+        screen.findViewById(com.google.android.material.R.id.snackbar_action).performClick();
+        assertEquals("undone", "none", Store.sound(app));
+    }
+
+    @Test
+    public void theRingFollowsTheSettings() throws Exception {
+        Store.save(app, Store.config(app).put("ringFor", 30).put("vibrate", "off").put("sound", "none"));
+        at(1_000_000);
+        Nudges.tryRing(app);
+        RingService service = Robolectric.buildService(RingService.class).create().startCommand(0, 1).get();
+        assertTrue(RingService.on);
+        assertFalse("no vibration", shadowOf(app.getSystemService(Vibrator.class)).isVibrating());
+        assertEquals(30_000, RingService.lasts(app));
+        service.onDestroy();
+        assertFalse(RingService.on);
+    }
+
+    @Test
+    public void theNudgesSayYourOwnWords() throws Exception {
+        MainActivity screen = screen();
+        assertEquals("10 messages", text(setting(screen, "What nudges say"), R.id.value));
+        setting(screen, "What nudges say").performClick();
+        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        dialog.<TextView>findViewById(R.id.words).setText("Walk the dog.\n\n  Dance.  ");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("[\"Walk the dog.\",\"Dance.\"]", Store.moves(app).toString());
+        assertEquals("2 messages", text(setting(screen, "What nudges say"), R.id.value));
+        Nudges.test(app);
+        assertEquals("Walk the dog.", shown(Nudges.NUDGE).extras.getString(Notification.EXTRA_TEXT));
+    }
+
+    @Test
+    public void noNudgesComeInQuietHours() throws Exception {
+        ZoneId zone = ZoneId.of("UTC");
+        long evening = ZonedDateTime.of(2026, 12, 25, 21, 55, 0, 0, zone).toInstant().toEpochMilli();
+        Nudges.clock = Clock.fixed(Instant.ofEpochMilli(evening), zone);
+        assertEquals("off at first", evening + 600_000, Nudges.afterQuiet(app, evening + 600_000));
+        Store.save(app, Store.config(app).put("quiet", true).put("hours", 0));
+        long morning = ZonedDateTime.of(2026, 12, 26, 7, 0, 0, 0, zone).toInstant().toEpochMilli();
+        assertEquals(evening + 60_000, Nudges.afterQuiet(app, evening + 60_000));
+        assertEquals(morning, Nudges.afterQuiet(app, evening + 600_000));
+        assertEquals("after midnight too", morning, Nudges.afterQuiet(app, morning - 60_000));
+        assertEquals(morning, Nudges.afterQuiet(app, morning));
+
+        Nudges.start(app);
+        assertEquals("the first nudge waits for the morning", morning, Nudges.next(app));
+        Store.save(app, Store.config(app).put("quietFrom", 13 * 60).put("quietTo", 14 * 60));
+        assertEquals("by day", evening, Nudges.afterQuiet(app, evening));
     }
 
     /** The whole window as a picture, in build/screens. */

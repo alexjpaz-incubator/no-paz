@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The drawer: the pages, then things to do. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:id="@+id/test"
-        android:title="@string/test_nudge" />
-    <item
-        android:id="@+id/pin"
-        android:title="@string/add_widget" />
-    <item
-        android:id="@+id/sound"
-        android:title="@string/nudge_sound" />
+    <group
+        android:id="@+id/pages"
+        android:checkableBehavior="single">
+        <item
+            android:id="@+id/page_nudges"
+            android:title="@string/keep_moving" />
+        <item
+            android:id="@+id/page_timers"
+            android:title="@string/timers" />
+        <item
+            android:id="@+id/page_settings"
+            android:title="@string/settings" />
+    </group>
+    <group android:id="@+id/actions">
+        <item
+            android:id="@+id/test"
+            android:title="@string/test_nudge" />
+        <item
+            android:id="@+id/pin"
+            android:title="@string/add_widget" />
+    </group>
 </menu>

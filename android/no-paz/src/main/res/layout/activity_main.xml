@@ -1,251 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The one screen. MainActivity.java fills it in, and keeps it clear of the system bars. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The app: three pages to swipe between, and a drawer that lists them. MainActivity.java fills it in. -->
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/root"
+    android:id="@+id/drawer"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?actionBarSize"
-        app:menu="@menu/main"
-        app:title="@string/widget_title" />
-
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/scroll"
+    <LinearLayout
+        android:id="@+id/root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="24dp">
+        android:orientation="vertical">
 
-        <LinearLayout
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?actionBarSize"
+            app:navigationContentDescription="@string/menu"
+            app:navigationIcon="@drawable/ic_menu"
+            app:title="@string/widget_title" />
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:background="@android:color/transparent" />
 
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Filled"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?colorSurfaceContainer"
-                app:cardCornerRadius="20dp">
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/pager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </LinearLayout>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingVertical="20dp">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingHorizontal="20dp"
-                        android:text="@string/keep_moving"
-                        android:textAppearance="?textAppearanceTitleLarge" />
-
-                    <LinearLayout
-                        android:id="@+id/setup"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/every"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:labelFor="@+id/minutes"
-                            android:paddingHorizontal="20dp"
-                            android:textAppearance="?textAppearanceBodyLarge" />
-
-                        <com.google.android.material.slider.Slider
-                            android:id="@+id/minutes"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="8dp"
-                            android:stepSize="1"
-                            android:valueFrom="5"
-                            android:valueTo="15"
-                            app:labelBehavior="gone"
-                            app:tickVisible="false" />
-
-                        <LinearLayout
-                            android:id="@+id/hours"
-                            style="@style/Setting">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/stop_after"
-                                android:textAppearance="?textAppearanceBodyLarge" />
-
-                            <TextView
-                                android:id="@+id/hours_value"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="?textAppearanceLabelLarge"
-                                android:textColor="?colorSecondary" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/ring"
-                            style="@style/Setting">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/ring_after"
-                                android:textAppearance="?textAppearanceBodyLarge" />
-
-                            <TextView
-                                android:id="@+id/ring_value"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="?textAppearanceLabelLarge"
-                                android:textColor="?colorSecondary" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <FrameLayout
-                        android:id="@+id/dial"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:visibility="gone">
-
-                        <com.google.android.material.progressindicator.CircularProgressIndicator
-                            android:id="@+id/arc"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no"
-                            android:max="1000"
-                            app:indicatorInset="0dp"
-                            app:indicatorSize="208dp"
-                            app:trackColor="?colorSurfaceContainerHighest"
-                            app:trackCornerRadius="6dp"
-                            app:trackThickness="12dp" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/big"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:textAppearance="?textAppearanceDisplayMedium" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/until_you_move"
-                                android:textAppearance="?textAppearanceBodyMedium"
-                                android:textColor="?colorOnSurfaceVariant" />
-                        </LinearLayout>
-                    </FrameLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="16dp">
-
-                        <Button
-                            android:id="@+id/moved"
-                            android:layout_width="0dp"
-                            android:layout_height="56dp"
-                            android:layout_marginHorizontal="4dp"
-                            android:layout_weight="1"
-                            android:text="@string/moved" />
-
-                        <Button
-                            android:id="@+id/stop"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="0dp"
-                            android:layout_height="56dp"
-                            android:layout_marginHorizontal="4dp"
-                            android:layout_weight="1"
-                            android:text="@string/stop" />
-
-                        <Button
-                            android:id="@+id/start"
-                            android:layout_width="0dp"
-                            android:layout_height="56dp"
-                            android:layout_marginHorizontal="4dp"
-                            android:layout_weight="1"
-                            android:text="@string/tap_start" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/today"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:paddingHorizontal="20dp"
-                        android:textAppearance="?textAppearanceBodyMedium"
-                        android:textColor="?colorOnSurfaceVariant" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="4dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/timers"
-                    android:textAppearance="?textAppearanceTitleLarge" />
-
-                <Button
-                    android:id="@+id/add"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:text="@string/new_timer" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/hint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="4dp"
-                android:text="@string/timers_hint"
-                android:textAppearance="?textAppearanceBodyMedium"
-                android:textColor="?colorOnSurfaceVariant" />
-
-            <LinearLayout
-                android:id="@+id/presets"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical" />
-
-            <TextView
-                android:id="@+id/version"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center"
-                android:textAppearance="?textAppearanceBodySmall"
-                android:textColor="?colorOnSurfaceVariant" />
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
-</LinearLayout>
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/drawer_menu"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        app:menu="@menu/main" />
+</androidx.drawerlayout.widget.DrawerLayout>

@@ -41,7 +41,10 @@
     </plurals>
     <string name="no_end">When I say so</string>
     <string name="seconds">%d seconds</string>
-    <string name="one_minute">1 minute</string>
+    <plurals name="some_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
     <string name="never">Never</string>
     <string name="moved_again">Nice. The clock starts again.</string>
     <string name="moved_done">Nice.</string>
@@ -50,10 +53,47 @@
     <string name="timers_hint">Tap one to start it in your clock app. Hold one to change it.</string>
     <string name="version">Version %s</string>
     <string name="test_nudge">Test a nudge</string>
-    <string name="test_sent">A test nudge is out. Ignore it, and it rings in %d seconds.</string>
+    <string name="test_sent">A test nudge is out. Ignore it, and it rings in %s.</string>
     <string name="test_sent_silent">A test nudge is out. It won\'t ring: ringing is set to Never.</string>
     <string name="add_widget">Add the widget to the home screen</string>
+
+    <!-- The drawer and the settings -->
+    <string name="menu">Menu</string>
+    <string name="settings">Settings</string>
+    <string name="group_nudges">Nudges</string>
+    <string name="nudge_words">What nudges say</string>
+    <plurals name="messages">
+        <item quantity="one">%d message</item>
+        <item quantity="other">%d messages</item>
+    </plurals>
+    <string name="nudge_words_hint">One on each line. Leave it empty for the usual ones.</string>
     <string name="nudge_sound">Nudge sound and vibration</string>
+    <string name="phone_settings">Phone settings</string>
+    <string name="group_quiet">Quiet hours</string>
+    <string name="quiet">No nudges in quiet hours</string>
+    <string name="quiet_from">From</string>
+    <string name="quiet_to">Until</string>
+    <string name="group_ring">If I don\'t move</string>
+    <string name="ring_wait">Ring after</string>
+    <string name="ring_for">Ring for</string>
+    <string name="until_moved">Until I move</string>
+    <string name="ring_sound">Sound</string>
+    <string name="sound_tone">No Paz tone</string>
+    <string name="sound_alarm">The phone\'s alarm sound</string>
+    <string name="sound_choose">Choose a sound…</string>
+    <string name="sound_none">No sound</string>
+    <string name="sound_chosen">A sound of yours</string>
+    <string name="no_sounds">This phone has no list of sounds to choose from.</string>
+    <string name="loudness">Loudness: %d%% of the alarm volume</string>
+    <string name="rising">Start quiet and get louder</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibrate_strong">Strong</string>
+    <string name="vibrate_gentle">Gentle</string>
+    <string name="vibrate_off">Off</string>
+    <string name="ring_now">Ring now, to hear it</string>
+    <string name="ring_stop">Stop ringing</string>
+    <string name="reset">Back to the usual settings</string>
+    <string name="reset_done">The settings are as they were at first. Your timers are untouched.</string>
 
     <!-- The timer sheet -->
     <string name="change_timer">Change timer</string>
