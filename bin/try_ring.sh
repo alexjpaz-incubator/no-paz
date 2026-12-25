@@ -68,5 +68,12 @@ adb shell am broadcast -n "$receiver" -a com.agentjpaz.nopaz.MOVED
 wait_for "it stops on I moved" 10 no "RingService" activity services "$app"
 wait_for "music gets the sound back" 5 no "pack: $app" audio
 wait_for "its notification is gone" 5 no "Still sitting" notification --noredact
+
+# The screen itself opens, on the first of its pages.
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell am start -W -n "$app/com.agentjpaz.nopaz.MainActivity" > /dev/null
+wait_for "the app opens" 15 yes "ResumedActivity.*$app/" activity activities
+sleep 3
 if adb logcat -d | grep -A 20 "FATAL EXCEPTION"; then exit 1; fi
 echo "All good on Android $(adb shell getprop ro.build.version.release)"

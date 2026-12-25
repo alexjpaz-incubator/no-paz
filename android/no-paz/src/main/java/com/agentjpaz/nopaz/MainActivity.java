@@ -26,13 +26,20 @@ import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.GravityCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -40,11 +47,17 @@ import org.json.JSONObject;
 
 import java.util.Locale;
 
-/** The one screen: the nudges, with their settings or their countdown, and the timers. */
+/**
+ * The app: three pages to swipe between (the nudges, the timers, the settings), and a drawer that lists them.
+ * This class has the first two pages; SettingsPage has the third.
+ */
 public final class MainActivity extends AppCompatActivity {
     static final String START = "com.agentjpaz.nopaz.START";
-    static final int[] HOURS = {1, 2, 4, 8, 0};
-    static final int[] RING = {30, 45, 60, 0};
+    static final int[] HOURS = {1, 2, 4, 8, 12, 0};
+    static final int[] RING = {15, 30, 45, 60, 120, 300, 0};
+    private static final int[] PAGES = {R.layout.page_nudges, R.layout.page_timers, R.layout.page_settings};
+    private static final int[] PAGE_ITEMS = {R.id.page_nudges, R.id.page_timers, R.id.page_settings};
+    private static final int[] PAGE_NAMES = {R.string.keep_moving, R.string.timers, R.string.settings};
     private static final int COLUMNS = 3;
     private static final long TICK = 250;
 
@@ -53,6 +66,8 @@ public final class MainActivity extends AppCompatActivity {
     private Runnable waiting; // what to do once notifications are allowed
     private String drawn; // the timers on the screen, as saved
     private JSONObject icons;
+    private final View[] pages = new View[PAGES.length];
+    private SettingsPage settings;
 
     static PendingIntent open(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class),
@@ -66,42 +81,98 @@ public final class MainActivity extends AppCompatActivity {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
         icons = Store.asset(this, "icons.json");
-        View scroll = findViewById(R.id.scroll);
-        int bottom = scroll.getPaddingBottom();
+        ViewPager2 pager = findViewById(R.id.pager);
+        for (int i = 0; i < PAGES.length; i++) {
+            pages[i] = getLayoutInflater().inflate(PAGES[i], pager, false);
+        }
+        int bottom = pages[0].getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root), (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, 0);
-            scroll.setPadding(scroll.getPaddingLeft(), 0, scroll.getPaddingRight(), bottom + bars.bottom);
+            for (View page : pages) {
+                page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), bottom + bars.bottom);
+            }
             return WindowInsetsCompat.CONSUMED;
         });
 
-        MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.getMenu().findItem(R.id.pin)
-                .setVisible(getSystemService(AppWidgetManager.class).isRequestPinAppWidgetSupported());
-        toolbar.setOnMenuItemClickListener(this::menu);
+        // The pages are made here, not by the pager, so that they are all there from the start.
+        pager.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            @Override
+            public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int page) {
+                return new RecyclerView.ViewHolder(pages[page]) {};
+            }
 
-        Slider minutes = findViewById(R.id.minutes);
+            @Override
+            public void onBindViewHolder(RecyclerView.ViewHolder holder, int page) {}
+
+            @Override
+            public int getItemViewType(int page) {
+                return page;
+            }
+
+            @Override
+            public int getItemCount() {
+                return pages.length;
+            }
+        });
+        pager.setOffscreenPageLimit(pages.length - 1);
+        new TabLayoutMediator(this.<TabLayout>findViewById(R.id.tabs), pager,
+                (tab, page) -> tab.setText(PAGE_NAMES[page])).attach();
+
+        DrawerLayout drawer = findViewById(R.id.drawer);
+        NavigationView menu = findViewById(R.id.drawer_menu);
+        this.<MaterialToolbar>findViewById(R.id.toolbar)
+                .setNavigationOnClickListener(view -> drawer.openDrawer(GravityCompat.START));
+        menu.getMenu().findItem(R.id.pin)
+                .setVisible(getSystemService(AppWidgetManager.class).isRequestPinAppWidgetSupported());
+        menu.setCheckedItem(PAGE_ITEMS[0]);
+        menu.setNavigationItemSelectedListener(item -> {
+            drawer.closeDrawer(GravityCompat.START);
+            return menu(item);
+        });
+        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int page) {
+                menu.setCheckedItem(PAGE_ITEMS[page]);
+            }
+        });
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (drawer.isDrawerOpen(GravityCompat.START)) {
+                    drawer.closeDrawer(GravityCompat.START);
+                } else if (pager.getCurrentItem() > 0) {
+                    pager.setCurrentItem(0);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+        settings = new SettingsPage(this, find(R.id.settings));
+
+        Slider minutes = find(R.id.minutes);
         minutes.addOnChangeListener((slider, value, byUser) -> {
             if (byUser) {
                 change("minutes", Math.round(value));
             }
         });
-        findViewById(R.id.hours).setOnClickListener(view -> choose(R.string.stop_after, "hours", HOURS, Store.hours(this)));
-        findViewById(R.id.ring).setOnClickListener(view -> choose(R.string.ring_after, "ring", RING, Store.ring(this)));
-        findViewById(R.id.start).setOnClickListener(view -> startNudges());
-        findViewById(R.id.stop).setOnClickListener(view -> {
+        find(R.id.hours).setOnClickListener(view -> choose(R.string.stop_after, "hours", HOURS, Store.hours(this)));
+        find(R.id.ring).setOnClickListener(view -> choose(R.string.ring_after, "ring", RING, Store.ring(this)));
+        find(R.id.start).setOnClickListener(view -> startNudges());
+        find(R.id.stop).setOnClickListener(view -> {
             Nudges.stop(this);
             draw();
         });
-        findViewById(R.id.moved).setOnClickListener(view -> {
+        find(R.id.moved).setOnClickListener(view -> {
             Nudges.moved(this);
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
             say(getString(Nudges.running(this) ? R.string.moved_again : R.string.moved_done));
             draw();
         });
-        findViewById(R.id.add).setOnClickListener(view -> TimerSheet.show(this, -1));
-        this.<TextView>findViewById(R.id.version).setText(getString(R.string.version, BuildConfig.VERSION_NAME));
+        find(R.id.add).setOnClickListener(view -> TimerSheet.show(this, -1));
+        this.<TextView>find(R.id.version).setText(getString(R.string.version, BuildConfig.VERSION_NAME));
         draw();
         if (state == null) {
             handle(getIntent());
@@ -150,14 +221,15 @@ public final class MainActivity extends AppCompatActivity {
         show(R.id.moved, running || Nudges.waiting(this));
 
         text(R.id.every, getString(R.string.every, minutes));
-        this.<Slider>findViewById(R.id.minutes).setValue(minutes);
+        this.<Slider>find(R.id.minutes).setValue(minutes);
         text(R.id.hours_value, hours(Store.hours(this)));
         text(R.id.ring_value, seconds(Store.ring(this)));
         if (running) {
             long left = Math.max(0, Nudges.next(this) - Nudges.clock.millis());
             long seconds = (left + 999) / 1000;
-            text(R.id.big, String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60));
-            this.<CircularProgressIndicator>findViewById(R.id.arc)
+            text(R.id.big, seconds < 3600 ? String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
+                    : String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60));
+            this.<CircularProgressIndicator>find(R.id.arc)
                     .setProgressCompat((int) Math.min(1000, left * 1000 / Nudges.interval(this)), false);
         }
         int nudges = Nudges.today(this, "nudges");
@@ -165,6 +237,7 @@ public final class MainActivity extends AppCompatActivity {
         text(R.id.today, nudges + moved == 0 ? getString(R.string.no_moves)
                 : getString(R.string.today, times(nudges), times(moved)));
         drawTimers();
+        settings.draw();
     }
 
     private void drawTimers() {
@@ -173,7 +246,7 @@ public final class MainActivity extends AppCompatActivity {
             return; // new views under a finger would lose its tap
         }
         drawn = presets.toString();
-        ViewGroup rows = findViewById(R.id.presets);
+        ViewGroup rows = find(R.id.presets);
         rows.removeAllViews();
         LayoutInflater inflater = getLayoutInflater();
         ViewGroup row = null;
@@ -202,62 +275,89 @@ public final class MainActivity extends AppCompatActivity {
         show(R.id.hint, presets.length() > 0);
     }
 
+    /** A view on any of the pages, or around them. */
+    <T extends View> T find(int id) {
+        for (View page : pages) {
+            T view = page == null ? null : page.findViewById(id);
+            if (view != null) {
+                return view;
+            }
+        }
+        return findViewById(id);
+    }
+
     private boolean menu(MenuItem item) {
+        for (int page = 0; page < PAGE_ITEMS.length; page++) {
+            if (item.getItemId() == PAGE_ITEMS[page]) {
+                this.<ViewPager2>findViewById(R.id.pager).setCurrentItem(page);
+                return true;
+            }
+        }
         if (item.getItemId() == R.id.test) {
             whenAllowed(() -> {
                 Nudges.test(this);
                 int seconds = Store.ring(this);
-                say(seconds > 0 ? getString(R.string.test_sent, seconds) : getString(R.string.test_sent_silent));
+                say(seconds > 0 ? getString(R.string.test_sent, seconds(seconds)) : getString(R.string.test_sent_silent));
             });
-        } else if (item.getItemId() == R.id.pin) {
-            getSystemService(AppWidgetManager.class).requestPinAppWidget(PazWidget.name(this), null, null);
         } else {
-            Nudges.notifications(this); // the channel must exist
-            startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
-                    .putExtra(Settings.EXTRA_CHANNEL_ID, Nudges.CHANNEL));
+            getSystemService(AppWidgetManager.class).requestPinAppWidget(PazWidget.name(this), null, null);
         }
-        return true;
+        return false; // not a page, so it isn't checked
     }
 
     /** One of a few values for a setting, in a dialog. */
-    private void choose(int title, String key, int[] values, int now) {
+    void choose(int title, String key, int[] values, int now) {
         String[] names = new String[values.length];
-        int checked = -1;
         for (int i = 0; i < values.length; i++) {
-            names[i] = key.equals("hours") ? hours(values[i]) : seconds(values[i]);
-            if (values[i] == now) {
-                checked = i;
-            }
+            names[i] = key.equals("hours") ? hours(values[i]) : key.equals("ringFor") ? ringFor(values[i]) : seconds(values[i]);
         }
+        choose(title, names, indexOf(values, now), which -> change(key, values[which]));
+    }
+
+    void choose(int title, String[] names, int checked, java.util.function.IntConsumer chosen) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(title)
                 .setSingleChoiceItems(names, checked, (dialog, which) -> {
-                    change(key, values[which]);
                     dialog.dismiss();
+                    chosen.accept(which);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void change(String key, int value) {
+    private static int indexOf(int[] values, int value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == value) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    void change(String key, Object value) {
         try {
             Store.save(this, Store.config(this).put(key, value));
         } catch (JSONException e) {
-            throw new IllegalStateException(e); // an int can always be put
+            throw new IllegalStateException(e); // these can always be put
         }
         draw();
     }
 
-    private String hours(int hours) {
+    String hours(int hours) {
         return hours == 0 ? getString(R.string.no_end) : getResources().getQuantityString(R.plurals.hours, hours, hours);
     }
 
-    private String seconds(int seconds) {
+    /** "45 seconds", "2 minutes", or "Never" for none. */
+    String seconds(int seconds) {
         if (seconds == 0) {
             return getString(R.string.never);
         }
-        return seconds == 60 ? getString(R.string.one_minute) : getString(R.string.seconds, seconds);
+        return seconds % 60 == 0 ? getResources().getQuantityString(R.plurals.some_minutes, seconds / 60, seconds / 60)
+                : getString(R.string.seconds, seconds);
+    }
+
+    String ringFor(int seconds) {
+        return seconds == 0 ? getString(R.string.until_moved) : seconds(seconds);
     }
 
     private String times(int count) {
@@ -265,11 +365,11 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void show(int id, boolean visible) {
-        findViewById(id).setVisibility(visible ? View.VISIBLE : View.GONE);
+        find(id).setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private void text(int id, String text) {
-        TextView view = findViewById(id);
+        TextView view = find(id);
         if (!text.contentEquals(view.getText())) {
             view.setText(text);
         }
@@ -289,7 +389,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     /** Does it once nudges can be seen, asking for that first if need be. */
-    private void whenAllowed(Runnable action) {
+    void whenAllowed(Runnable action) {
         if (Nudges.allowed(this)) {
             action.run();
             return;

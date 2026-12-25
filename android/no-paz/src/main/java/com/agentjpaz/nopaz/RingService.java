@@ -7,6 +7,8 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -14,15 +16,23 @@ import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
+import java.io.IOException;
+
 /**
  * The nudge that was ignored, now as an alarm: it pauses music, plays a sound that gets louder and vibrates hard,
- * until "I moved", "Stop" or a minute has passed.
+ * until "I moved", "Stop" or a minute has passed. The settings page changes each of those.
  */
 public final class RingService extends Service {
-    static final long LASTS = 60_000;
+    static final long LONGEST = 30 * 60_000; // "until I move" ends too, for the battery's sake
     private static final long LOUDER_EVERY = 1_000;
-    private static final float QUIETEST = 0.4f;
-    private static final float LOUDER_BY = 0.04f; // full volume after 15 seconds
+    private static final float QUIETEST = 0.4f; // of the loudest
+    private static final float LOUDER_BY = 0.04f; // of the loudest: there after 15 seconds
+    private static final long[] STRONG = {0, 700, 150, 700, 150, 250, 100, 250, 400};
+    private static final int[] STRONG_FORCE = {0, 255, 0, 255, 0, 255, 0, 255, 0};
+    private static final long[] GENTLE = {0, 250, 1750};
+    private static final int[] GENTLE_FORCE = {0, 110, 0};
+
+    static volatile boolean on; // true while it rings
 
     // As an alarm, it is heard with the ringer off, and may vibrate and play from the background.
     private static final AudioAttributes ALARM = new AudioAttributes.Builder()
@@ -35,6 +45,7 @@ public final class RingService extends Service {
     private AudioFocusRequest focus;
     private MediaPlayer player;
     private float volume;
+    private float loudest;
 
     static void start(Context context) {
         context.startForegroundService(new Intent(context, RingService.class));
@@ -51,13 +62,45 @@ public final class RingService extends Service {
             return START_NOT_STICKY; // it is ringing already
         }
         awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "no-paz:ring");
-        awake.acquire(LASTS + 5_000);
-        getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(
-                new long[] {0, 700, 150, 700, 150, 250, 100, 250, 400},
-                new int[] {0, 255, 0, 255, 0, 255, 0, 255, 0}, 0), ALARM);
-        playOverMusic();
-        handler.postDelayed(this::giveUp, LASTS);
+        on = true;
+        long lasts = lasts(this);
+        awake.acquire(lasts + 5_000);
+        String vibrate = Store.vibrate(this);
+        if (!vibrate.equals("off")) {
+            boolean gentle = vibrate.equals("gentle");
+            getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(
+                    gentle ? GENTLE : STRONG, gentle ? GENTLE_FORCE : STRONG_FORCE, 0), ALARM);
+        }
+        if (!Store.sound(this).equals("none")) {
+            playOverMusic();
+        }
+        handler.postDelayed(this::giveUp, lasts);
         return START_NOT_STICKY;
+    }
+
+    static long lasts(Context context) {
+        int seconds = Store.ringFor(context);
+        return seconds == 0 ? LONGEST : Math.min(LONGEST, seconds * 1000L);
+    }
+
+    /** The sound that is set. If it can't be played, the app's own. */
+    private MediaPlayer sound(int session) {
+        String sound = Store.sound(this);
+        if (!sound.equals("tone")) {
+            Uri uri = sound.equals("alarm") ? RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
+                    : Uri.parse(sound);
+            MediaPlayer chosen = new MediaPlayer();
+            try {
+                chosen.setAudioAttributes(ALARM);
+                chosen.setAudioSessionId(session);
+                chosen.setDataSource(this, uri);
+                chosen.prepare();
+                return chosen;
+            } catch (IOException | RuntimeException e) { // deleted, or there is no alarm sound
+                chosen.release();
+            }
+        }
+        return MediaPlayer.create(this, R.raw.ring, ALARM, session);
     }
 
     /** Other apps pause while this has the sound, and go on after it. During a call it isn't given, so it only vibrates. */
@@ -74,20 +117,21 @@ public final class RingService extends Service {
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             return;
         }
-        player = MediaPlayer.create(this, R.raw.ring, ALARM, audio.generateAudioSessionId());
+        player = sound(audio.generateAudioSessionId());
         if (player == null) {
             return;
         }
         player.setLooping(true);
-        volume = QUIETEST;
+        loudest = Store.volume(this) / 100f;
+        volume = Store.rising(this) ? QUIETEST * loudest : loudest;
         player.setVolume(volume, volume);
         player.start();
         handler.postDelayed(this::louder, LOUDER_EVERY);
     }
 
     private void louder() {
-        if (player != null && volume < 1) {
-            volume = Math.min(1, volume + LOUDER_BY);
+        if (player != null && volume < loudest) {
+            volume = Math.min(loudest, volume + LOUDER_BY * loudest);
             player.setVolume(volume, volume);
             handler.postDelayed(this::louder, LOUDER_EVERY);
         }
@@ -108,6 +152,7 @@ public final class RingService extends Service {
 
     @Override
     public void onDestroy() {
+        on = false;
         handler.removeCallbacksAndMessages(null);
         silence();
         getSystemService(Vibrator.class).cancel();

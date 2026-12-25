@@ -13,6 +13,7 @@ import org.json.JSONArray;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
 
 /** The nudges: start, nudge, ring when it is ignored, moved, stop. A browser has the same rules, in the web app's nudge.js. */
 final class Nudges {
@@ -131,7 +132,7 @@ final class Nudges {
         long next = next(context);
         if (ends > 0 && now >= ends) {
             stop(context);
-        } else if (next <= now || next > now + interval(context)) {
+        } else if (next <= now || next > afterQuiet(context, now + interval(context))) {
             again(context, now);
         } else {
             arm(context);
@@ -152,9 +153,39 @@ final class Nudges {
         return Store.prefs(context).getInt("minutes", 10) * 60_000L;
     }
 
+    /** The time itself, or the end of the quiet hours it falls in. */
+    static long afterQuiet(Context context, long time) {
+        int from = Store.quietFrom(context);
+        int to = Store.quietTo(context);
+        if (!Store.quiet(context) || from == to) {
+            return time;
+        }
+        ZonedDateTime at = java.time.Instant.ofEpochMilli(time).atZone(clock.getZone());
+        int minute = at.getHour() * 60 + at.getMinute();
+        boolean quiet = from < to ? minute >= from && minute < to : minute >= from || minute < to;
+        if (!quiet) {
+            return time;
+        }
+        ZonedDateTime end = at.toLocalDate().atStartOfDay(clock.getZone()).plusMinutes(to);
+        return (end.isAfter(at) ? end : at.toLocalDate().plusDays(1).atStartOfDay(clock.getZone()).plusMinutes(to))
+                .toInstant().toEpochMilli();
+    }
+
+    /** Rings right now, to hear the settings. */
+    static synchronized void tryRing(Context context) {
+        answered(context);
+        Store.prefs(context).edit().putLong("ring", clock.millis()).putInt("move", 1).apply();
+        RingService.start(context);
+    }
+
+    /** Ends a nudge that is waiting or ringing, without counting a move. */
+    static synchronized void quiet(Context context) {
+        answered(context);
+    }
+
     /** The next nudge counts from now, unless it would come after the end. */
     private static void again(Context context, long now) {
-        long next = now + interval(context);
+        long next = afterQuiet(context, now + interval(context));
         long ends = ends(context);
         if (ends > 0 && next > ends) {
             stop(context);
@@ -209,7 +240,7 @@ final class Nudges {
     }
 
     private static Notification.Builder move(Context context, String channel, int number, int title) {
-        JSONArray moves = Store.defaults(context).optJSONArray("moves");
+        JSONArray moves = Store.moves(context);
         String move = moves.optString((number - 1) % moves.length());
         return new Notification.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_notify)

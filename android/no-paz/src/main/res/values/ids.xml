@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For the views that SettingsPage.java makes. -->
+<resources>
+    <item name="ring_now" type="id" />
+    <item name="reset" type="id" />
+    <item name="loudness" type="id" />
+    <item name="words" type="id" />
+</resources>
