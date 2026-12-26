@@ -137,6 +137,13 @@
     <string name="vibrate_off">Off</string>
     <string name="ring_now">Try it now, a few seconds of each step</string>
     <string name="ring_stop">Stop</string>
+    <string name="group_app">App</string>
+    <string name="update_now">Update now</string>
+    <string name="update_looking">Looking for a newer version…</string>
+    <string name="update_installing">Installing the newer version. The app closes for a moment.</string>
+    <string name="update_newest">You have the newest version.</string>
+    <string name="update_off">This build doesn\'t update itself. Install No Paz from its releases.</string>
+    <string name="update_failed">Couldn\'t look for a newer version. Try again when you\'re online.</string>
     <string name="reset">Back to the usual settings</string>
     <string name="reset_done">The settings are as they were at first. Your timers are untouched.</string>
 

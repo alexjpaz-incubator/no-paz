@@ -887,4 +887,21 @@ public class NoPazTest {
     private void at(long time) {
         Nudges.clock = Clock.fixed(Instant.ofEpochMilli(time), ZoneOffset.UTC);
     }
+
+    @Test
+    public void updateNowAnswers() throws Exception {
+        MainActivity screen = screen();
+        View row = setting(screen, "Update now");
+        assertEquals("Version " + BuildConfig.VERSION_NAME, text(row, R.id.value));
+        row.performClick();
+        screen.draw();
+        assertEquals("Looking for a newer version…", text(row, R.id.value));
+        for (int tries = 0; tries < 100 && text(row, R.id.value).startsWith("Looking"); tries++) {
+            Thread.sleep(20);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            screen.draw();
+        }
+        // A build made by hand has no releases to read, and says so instead of looking forever.
+        assertEquals("Version " + BuildConfig.VERSION_NAME, text(row, R.id.value));
+    }
 }
