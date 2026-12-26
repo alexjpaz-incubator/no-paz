@@ -34,7 +34,7 @@
         <item quantity="other">%d steps</item>
     </plurals>
     <string name="until_you_move">until you move</string>
-    <string name="quiet_until">quiet until %s</string>
+    <string name="quiet_until">next nudge at %s</string>
     <string name="no_moves">No moves yet today.</string>
     <string name="today">Today: nudged %1$s, moved %2$s.</string>
     <plurals name="times">
@@ -56,7 +56,7 @@
     <string name="moved_done">Nice.</string>
     <string name="timers">Timers</string>
     <string name="new_timer">New timer</string>
-    <string name="timers_hint">Tap one to start it in your clock app. Hold one to change it.</string>
+    <string name="timers_hint">Tap one to start it in your clock app. Hold one to change it, or hold and drag it to move it.</string>
     <string name="version">Version %s</string>
     <string name="test_nudge">Test a nudge</string>
     <string name="test_sent">A test nudge is out. Ignore it, and your steps start in %s.</string>

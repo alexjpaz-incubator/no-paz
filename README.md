@@ -9,7 +9,8 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
   a minute. Each step has a wait, a vibration (erratic, strong, gentle, none) and the sound or not. **Test a nudge**
   in the drawer sends one right away, and **Try it now** in the settings plays a few seconds of each step. In a
   browser it rings after 45 seconds (or 30, or 60, or never).
-- **Timers**: name, length, icon and color. On the phone, a tap starts the timer in the phone's own clock app.
+- **Timers**: name, length, icon and color. On the phone, a tap starts the timer in the phone's own clock app, and a
+  long press and a drag moves it.
 
 ## The Android app
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The countdown's ring in quiet hours: a ghost of it, dashed. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <stroke
+        android:width="4dp"
+        android:color="@color/blue_light"
+        android:dashGap="9dp"
+        android:dashWidth="14dp" />
+</shape>
