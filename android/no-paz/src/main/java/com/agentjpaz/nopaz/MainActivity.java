@@ -13,7 +13,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
-import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +28,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -45,6 +46,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -149,6 +152,10 @@ public final class MainActivity extends AppCompatActivity {
                 }
             }
         });
+        RecyclerView grid = find(R.id.presets);
+        grid.setLayoutManager(new GridLayoutManager(this, COLUMNS));
+        grid.setAdapter(tiles);
+        new ItemTouchHelper(drag).attachToRecyclerView(grid);
         settings = new SettingsPage(this, find(R.id.settings));
 
         Slider minutes = find(R.id.minutes);
@@ -231,7 +238,12 @@ public final class MainActivity extends AppCompatActivity {
             long seconds = (left + 999) / 1000;
             text(R.id.big, seconds < 3600 ? String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
                     : String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60));
-            text(R.id.until, !Nudges.held(this) ? getString(R.string.until_you_move) : getString(R.string.quiet_until,
+            boolean held = Nudges.held(this);
+            show(R.id.badge, held);
+            show(R.id.ghost, held);
+            find(R.id.arc).setVisibility(held ? View.INVISIBLE : View.VISIBLE);
+            this.<TextView>find(R.id.big).setTextColor(getColor(held ? R.color.blue_light : R.color.text));
+            text(R.id.until, !held ? getString(R.string.until_you_move) : getString(R.string.quiet_until,
                     android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(Nudges.next(this)))));
             this.<CircularProgressIndicator>find(R.id.arc)
                     .setProgressCompat((int) Math.min(1000, left * 1000 / Nudges.interval(this)), false);
@@ -244,38 +256,112 @@ public final class MainActivity extends AppCompatActivity {
         settings.draw();
     }
 
+    /** The timers on the screen, in their order. */
+    private final List<JSONObject> timers = new ArrayList<>();
+
+    private final RecyclerView.Adapter<RecyclerView.ViewHolder> tiles = new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+            return new RecyclerView.ViewHolder(getLayoutInflater().inflate(R.layout.item_timer, parent, false)) {};
+        }
+
+        @Override
+        public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+            JSONObject preset = timers.get(position);
+            View tile = holder.itemView;
+            String label = preset.optString("label");
+            int seconds = preset.optInt("seconds");
+            tile.<ImageView>findViewById(R.id.icon).setImageBitmap(PazWidget.icon(MainActivity.this, icons,
+                    preset.optString("icon"), 28, TimerSheet.color(preset.optString("color"))));
+            tile.<TextView>findViewById(R.id.label).setText(label);
+            tile.<TextView>findViewById(R.id.length).setText(ClockApp.length(seconds));
+            tile.setContentDescription(getString(R.string.start_timer, label, ClockApp.length(seconds)));
+            tile.setOnClickListener(view -> ClockApp.start(MainActivity.this, label, seconds));
+        }
+
+        @Override
+        public int getItemCount() {
+            return timers.size();
+        }
+    };
+
+    /** A long press picks a tile up. Let go where it was, and its sheet opens; drag it, and it moves there. */
+    private final ItemTouchHelper.Callback drag = new ItemTouchHelper.Callback() {
+        private int from = -1;
+
+        @Override
+        public int getMovementFlags(RecyclerView list, RecyclerView.ViewHolder tile) {
+            return makeMovementFlags(
+                    ItemTouchHelper.UP | ItemTouchHelper.DOWN | ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT, 0);
+        }
+
+        @Override
+        public void onSelectedChanged(RecyclerView.ViewHolder tile, int state) {
+            if (state == ItemTouchHelper.ACTION_STATE_DRAG && tile != null) {
+                from = tile.getBindingAdapterPosition();
+                tile.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                tile.itemView.setAlpha(0.85f);
+            }
+        }
+
+        @Override
+        public boolean onMove(RecyclerView list, RecyclerView.ViewHolder tile, RecyclerView.ViewHolder target) {
+            int to = target.getBindingAdapterPosition();
+            timers.add(to, timers.remove(tile.getBindingAdapterPosition()));
+            tiles.notifyItemMoved(tile.getBindingAdapterPosition(), to);
+            return true;
+        }
+
+        @Override
+        public void clearView(RecyclerView list, RecyclerView.ViewHolder tile) {
+            super.clearView(list, tile);
+            tile.itemView.setAlpha(1);
+            int to = tile.getBindingAdapterPosition();
+            int was = from;
+            from = -1;
+            if (was < 0 || to < 0) {
+                return;
+            }
+            dropped(was, to);
+        }
+
+        @Override
+        public void onSwiped(RecyclerView.ViewHolder tile, int direction) {}
+    };
+
+    /** A tile was let go: at its own place its sheet opens, elsewhere the new order is saved. */
+    void dropped(int from, int to) {
+        if (from == to) {
+            TimerSheet.show(this, to);
+            return;
+        }
+        try {
+            Store.save(this, Store.config(this).put("presets", new JSONArray(timers)));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        drawn = Store.presets(this).toString(); // the tiles are in this order already
+        say(getString(to < 3 ? R.string.now_number_widget : R.string.now_number, to + 1));
+    }
+
+    /** As a drag does: the tile at one place goes to another. */
+    void moveTimer(int from, int to) {
+        timers.add(to, timers.remove(from));
+        tiles.notifyItemMoved(from, to);
+        dropped(from, to);
+    }
+
     private void drawTimers() {
         JSONArray presets = Store.presets(this);
         if (presets.toString().equals(drawn)) {
             return; // new views under a finger would lose its tap
         }
         drawn = presets.toString();
-        ViewGroup rows = find(R.id.presets);
-        rows.removeAllViews();
-        LayoutInflater inflater = getLayoutInflater();
-        ViewGroup row = null;
+        timers.clear();
         for (int i = 0; i < presets.length(); i++) {
-            JSONObject preset = presets.optJSONObject(i);
-            if (i % COLUMNS == 0) {
-                row = (ViewGroup) inflater.inflate(R.layout.row_timers, rows, false);
-                rows.addView(row);
-            }
-            View tile = inflater.inflate(R.layout.item_timer, row, false);
-            String label = preset.optString("label");
-            int seconds = preset.optInt("seconds");
-            tile.<ImageView>findViewById(R.id.icon).setImageBitmap(PazWidget.icon(this, icons,
-                    preset.optString("icon"), 28, TimerSheet.color(preset.optString("color"))));
-            tile.<TextView>findViewById(R.id.label).setText(label);
-            tile.<TextView>findViewById(R.id.length).setText(ClockApp.length(seconds));
-            tile.setContentDescription(getString(R.string.start_timer, label, ClockApp.length(seconds)));
-            int index = i;
-            tile.setOnClickListener(view -> ClockApp.start(this, label, seconds));
-            tile.setOnLongClickListener(view -> {
-                TimerSheet.show(this, index);
-                return true;
-            });
-            row.addView(tile);
+            timers.add(presets.optJSONObject(i));
         }
+        tiles.notifyDataSetChanged();
         show(R.id.hint, presets.length() > 0);
     }
 

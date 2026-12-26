@@ -25,6 +25,7 @@ import android.provider.AlarmClock;
 import android.media.RingtoneManager;
 import android.os.Vibrator;
 import android.widget.CompoundButton;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.tabs.TabLayout;
 import java.time.Instant;
@@ -383,6 +384,8 @@ public class NoPazTest {
         assertTrue(Nudges.running(app));
         assertEquals("the minutes can still be set", View.VISIBLE, screen.find(R.id.setup).getVisibility());
         assertEquals("until you move", text(screen, R.id.until));
+        assertEquals(View.GONE, screen.find(R.id.badge).getVisibility());
+        assertEquals(View.GONE, screen.find(R.id.ghost).getVisibility());
         assertEquals("10:00", text(screen, R.id.big));
         at(Nudges.clock.millis() + 150_000);
         screen.draw();
@@ -427,8 +430,24 @@ public class NoPazTest {
     }
 
     private View tile(MainActivity screen, int index) {
-        ViewGroup rows = screen.find(R.id.presets);
-        return ((ViewGroup) rows.getChildAt(index / 3)).getChildAt(index % 3);
+        shadowOf(Looper.getMainLooper()).idle();
+        RecyclerView tiles = screen.find(R.id.presets);
+        return tiles.findViewHolderForAdapterPosition(index).itemView;
+    }
+
+    @Test
+    public void aDraggedTimerStaysWhereItIsDropped() throws Exception {
+        MainActivity screen = screen();
+        screen.moveTimer(4, 0);
+        assertEquals("Break", Store.presets(app).getJSONObject(0).getString("label"));
+        assertEquals("Nap", Store.presets(app).getJSONObject(1).getString("label"));
+        assertEquals("Walk", Store.presets(app).getJSONObject(5).getString("label"));
+        assertEquals(6, Store.presets(app).length());
+        assertEquals("Break", text(tile(screen, 0), R.id.label));
+        assertEquals("Focus", text(tile(screen, 4), R.id.label));
+
+        screen.dropped(2, 2); // held and let go
+        assertEquals("Eat", text(ShadowDialog.getLatestDialog().findViewById(R.id.icons).getRootView(), R.id.label));
     }
 
     @Test
@@ -444,7 +463,7 @@ public class NoPazTest {
     @Test
     public void theSheetChangesMovesAndDeletesATimer() throws Exception {
         MainActivity screen = screen();
-        tile(screen, 3).performLongClick();
+        screen.dropped(3, 3); // held and let go
         Dialog sheet = ShadowDialog.getLatestDialog();
         assertEquals("Focus", text(sheet.findViewById(R.id.icons).getRootView(), R.id.label));
         assertEquals("25", text(sheet.findViewById(R.id.icons).getRootView(), R.id.length));
@@ -463,7 +482,7 @@ public class NoPazTest {
         assertEquals(6, Store.presets(app).length());
         assertEquals("Deep work", text(tile(screen, 2), R.id.label));
 
-        tile(screen, 0).performLongClick();
+        screen.dropped(0, 0);
         ShadowDialog.getLatestDialog().findViewById(R.id.delete).performClick();
         assertEquals("Eat", Store.presets(app).getJSONObject(0).getString("label"));
         assertEquals(5, Store.presets(app).length());
@@ -614,7 +633,11 @@ public class NoPazTest {
         screen.find(R.id.start).performClick();
         assertEquals("34:32", text(screen, R.id.big));
         assertTrue(Nudges.held(app));
-        assertTrue(text(screen, R.id.until), text(screen, R.id.until).startsWith("quiet until 7:00"));
+        assertTrue(text(screen, R.id.until), text(screen, R.id.until).startsWith("next nudge at 7:00"));
+        assertEquals("Quiet hours", text(screen, R.id.badge));
+        assertEquals(View.VISIBLE, screen.find(R.id.badge).getVisibility());
+        assertEquals("a dashed ring instead", View.VISIBLE, screen.find(R.id.ghost).getVisibility());
+        assertEquals(View.INVISIBLE, screen.find(R.id.arc).getVisibility());
         picture(screen, "held");
     }
 
