@@ -10,6 +10,7 @@ public final class NudgeReceiver extends BroadcastReceiver {
     static final String RING = "com.agentjpaz.nopaz.RING";
     static final String MOVED = "com.agentjpaz.nopaz.MOVED";
     static final String STOP = "com.agentjpaz.nopaz.STOP";
+    static final String ROUTINE = "com.agentjpaz.nopaz.ROUTINE";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -19,7 +20,11 @@ public final class NudgeReceiver extends BroadcastReceiver {
             case RING -> Nudges.ring(context);
             case MOVED -> Nudges.moved(context);
             case STOP -> Nudges.stop(context);
-            default -> Nudges.restore(context);
+            case ROUTINE -> Routines.due(context);
+            default -> {
+                Nudges.restore(context);
+                Routines.arm(context); // a restart drops alarms, and the clock may have changed
+            }
         }
     }
 }

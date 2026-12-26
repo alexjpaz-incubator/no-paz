@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
@@ -156,6 +157,7 @@ public final class MainActivity extends AppCompatActivity {
         grid.setLayoutManager(new GridLayoutManager(this, COLUMNS));
         grid.setAdapter(tiles);
         new ItemTouchHelper(drag).attachToRecyclerView(grid);
+        Routines.arm(this);
         settings = new SettingsPage(this, find(R.id.settings));
 
         Slider minutes = find(R.id.minutes);
@@ -252,6 +254,9 @@ public final class MainActivity extends AppCompatActivity {
         int moved = Nudges.today(this, "moved");
         text(R.id.today, nudges + moved == 0 ? getString(R.string.no_moves)
                 : getString(R.string.today, times(nudges), times(moved)));
+        String routine = Routines.running(this);
+        text(R.id.title, routine == null ? getString(R.string.keep_moving) : routine);
+        drawRoutines();
         drawTimers();
         settings.draw();
     }
@@ -471,9 +476,55 @@ public final class MainActivity extends AppCompatActivity {
         return bar;
     }
 
+    /** Starts the routine, and says so. */
+    void startRoutine(int index) {
+        whenAllowed(() -> {
+            Routines.start(this, index);
+            JSONObject routine = Routines.all(this).optJSONObject(index);
+            int hours = Store.hours(this);
+            say(getString(R.string.routine_on, routine.optString("name"), Store.minutes(this),
+                    hours == 0 ? getString(R.string.until_stopped) : getString(R.string.for_hours, hours(hours))));
+            draw();
+        });
+    }
+
+    private String routinesDrawn;
+
+    /** The routines as chips: the one that runs is checked. */
+    private void drawRoutines() {
+        JSONArray routines = Routines.all(this);
+        String running = Routines.running(this);
+        String now = routines + " " + running;
+        if (now.equals(routinesDrawn)) {
+            return;
+        }
+        routinesDrawn = now;
+        ViewGroup chips = find(R.id.routines);
+        chips.removeAllViews();
+        for (int i = 0; i < routines.length(); i++) {
+            String name = routines.optJSONObject(i).optString("name");
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_routine, chips, false);
+            chip.setText(name);
+            chip.setChecked(name.equals(running));
+            int index = i;
+            chip.setOnClickListener(view -> {
+                routinesDrawn = null; // a tap checks it, also when notifications must be allowed first
+                startRoutine(index);
+                draw();
+            });
+            chip.setOnLongClickListener(view -> {
+                RoutineDialog.show(this, index);
+                return true;
+            });
+            chips.addView(chip);
+        }
+        ((View) chips.getParent()).setVisibility(routines.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
     private void startNudges() {
         whenAllowed(() -> {
             Nudges.start(this);
+            Store.prefs(this).edit().remove("routine").apply(); // as the settings are now, not a routine
             draw();
         });
     }

@@ -659,6 +659,103 @@ public class NoPazTest {
     }
 
     @Test
+    public void aRoutineStartsWithItsOwnTimings() throws Exception {
+        at(1_000_000);
+        assertEquals("Morning wakeup", Routines.all(app).getJSONObject(0).getString("name"));
+        Routines.start(app, 1);
+        assertEquals("Gym", Routines.running(app));
+        assertEquals(3, Store.minutes(app));
+        assertEquals(2, Store.hours(app));
+        assertEquals(1_000_000 + 3 * MINUTE, Nudges.next(app));
+        assertEquals("its own steps", "[{\"after\":60,\"vibrate\":\"strong\",\"sound\":false}]", Store.steps(app).toString());
+        Nudges.stop(app);
+        assertNull(Routines.running(app));
+    }
+
+    @Test
+    public void aRoutineStartsByItselfOnItsDays() throws Exception {
+        ZoneId zone = ZoneId.of("UTC");
+        // Saturday 26 December 2026
+        long saturday = ZonedDateTime.of(2026, 12, 26, 6, 0, 0, 0, zone).toInstant().toEpochMilli();
+        Nudges.clock = Clock.fixed(Instant.ofEpochMilli(saturday), zone);
+        JSONObject gym = Routines.routine("Gym", 3, 1).put("at", 18 * 60)
+                .put("days", new JSONArray("[true,false,true,false,true,false,false]"));
+        JSONObject morning = Routines.routine("Morning", 5, 1).put("at", 7 * 60);
+        assertEquals("By hand", RoutineDialog.when(app, Routines.routine("Leisure", 20, 4)));
+        assertTrue(RoutineDialog.when(app, gym), RoutineDialog.when(app, gym).startsWith("Mon Wed Fri, 6:00"));
+        assertTrue(RoutineDialog.when(app, morning).startsWith("Every day, 7:00"));
+        long monday = ZonedDateTime.of(2026, 12, 28, 18, 0, 0, 0, zone).toInstant().toEpochMilli();
+        assertEquals(monday, Routines.next(gym, saturday));
+        assertEquals(saturday + 60 * MINUTE, Routines.next(morning, saturday));
+        assertEquals(0, Routines.next(Routines.routine("Leisure", 20, 4), saturday));
+
+        Routines.save(app, new JSONArray().put(gym).put(morning));
+        assertEquals("the alarm is set for the one that comes first", saturday + 60 * MINUTE, alarm());
+        at(saturday + 60 * MINUTE);
+        Nudges.clock = Clock.fixed(Instant.ofEpochMilli(saturday + 60 * MINUTE), zone);
+        send(NudgeReceiver.ROUTINE);
+        assertEquals("Morning", Routines.running(app));
+        assertEquals(5, Store.minutes(app));
+        assertEquals("and the next start is set", saturday + 60 * MINUTE + 24 * 60 * MINUTE,
+                Store.prefs(app).getLong("routineAt", 0));
+
+        Nudges.stop(app);
+        Nudges.clock = Clock.fixed(Instant.ofEpochMilli(saturday + 20 * 60 * MINUTE), zone);
+        send(NudgeReceiver.ROUTINE); // the phone was off at the time
+        assertFalse("too late to start", Nudges.running(app));
+    }
+
+    @Test
+    public void theScreenStartsAndChangesRoutines() throws Exception {
+        MainActivity screen = screen();
+        ViewGroup chips = screen.find(R.id.routines);
+        assertEquals(3, chips.getChildCount());
+        chips.getChildAt(2).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Leisure", Routines.running(app));
+        assertEquals("Leisure", text(screen, R.id.title));
+        assertEquals("Nudge me every 20 min", text(screen, R.id.every));
+        assertTrue(((CompoundButton) chips.getChildAt(2)).isChecked());
+        picture(screen, "routine");
+        screen.find(R.id.stop).performClick();
+        assertEquals("Keep moving", text(screen, R.id.title));
+
+        ViewGroup list = screen.find(R.id.routine_list);
+        assertEquals("Gym", text(list.getChildAt(1), R.id.label));
+        assertEquals("By hand", text(list.getChildAt(1), R.id.value));
+        list.getChildAt(1).performClick();
+        AlertDialog editor = (AlertDialog) ShadowDialog.getLatestDialog();
+        editor.<TextView>findViewById(R.id.routine_name).setText("Gym, legs");
+        editor.findViewById(R.id.routine_every).performClick();
+        pick(1); // 2 min
+        assertEquals(View.GONE, editor.findViewById(R.id.routine_at).getVisibility());
+        ((CompoundButton) editor.findViewById(R.id.routine_auto)).setChecked(true);
+        assertEquals(View.VISIBLE, editor.findViewById(R.id.routine_at).getVisibility());
+        ((CompoundButton) ((ViewGroup) editor.findViewById(R.id.routine_days)).getChildAt(6)).setChecked(false);
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        JSONObject gym = Routines.all(app).getJSONObject(1);
+        assertEquals("Gym, legs 2 420", gym.getString("name") + " " + gym.getInt("minutes") + " " + gym.getInt("at"));
+        assertFalse(gym.getJSONArray("days").getBoolean(6));
+        assertEquals("Gym, legs", text(list.getChildAt(1), R.id.label));
+        assertTrue(Store.prefs(app).getLong("routineAt", 0) > 0);
+
+        screen.find(R.id.routine_add).performClick();
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(4, Routines.all(app).length());
+        assertEquals("Routine", Routines.all(app).getJSONObject(3).getString("name"));
+        assertEquals(4, chips.getChildCount());
+
+        list.getChildAt(0).performClick();
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(3, Routines.all(app).length());
+        screen.findViewById(com.google.android.material.R.id.snackbar_action).performClick();
+        assertEquals("undone", "Morning wakeup", Routines.all(app).getJSONObject(0).getString("name"));
+    }
+
+    @Test
     public void aTrialPlaysAFewSecondsOfEachStep() throws Exception {
         at(1_000_000);
         Nudges.tryRing(app);

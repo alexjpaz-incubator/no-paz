@@ -5,6 +5,15 @@
     <item name="reset" type="id" />
     <item name="loudness" type="id" />
     <item name="words" type="id" />
+    <item name="routine_list" type="id" />
+    <item name="routine_add" type="id" />
+    <item name="routine_name" type="id" />
+    <item name="routine_every" type="id" />
+    <item name="routine_for" type="id" />
+    <item name="routine_auto" type="id" />
+    <item name="routine_at" type="id" />
+    <item name="routine_days" type="id" />
+    <item name="routine_rings" type="id" />
     <item name="steps" type="id" />
     <item name="step_add" type="id" />
     <item name="step_wait" type="id" />

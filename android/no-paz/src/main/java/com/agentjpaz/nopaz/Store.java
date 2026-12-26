@@ -20,7 +20,7 @@ final class Store {
     static final int MAX_MINUTES = 60;
     /** Everything in the settings but the timers. Without one of these, it is as it was at first. */
     static final String[] SETTINGS = {"minutes", "hours", "ring", "ringFor", "sound", "volume", "rising", "music", "vibrate", "steps",
-        "quiet", "quietFrom", "quietTo", "moves"};
+        "quiet", "quietFrom", "quietTo", "moves", "routines"};
 
     private Store() {}
 

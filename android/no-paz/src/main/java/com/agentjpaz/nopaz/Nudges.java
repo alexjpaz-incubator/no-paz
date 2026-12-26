@@ -61,7 +61,7 @@ final class Nudges {
     }
 
     static synchronized void stop(Context context) {
-        Store.prefs(context).edit().remove("next").remove("ends").apply();
+        Store.prefs(context).edit().remove("next").remove("ends").remove("routine").apply();
         alarms(context).cancel(alarm(context));
         answered(context);
         notifications(context).cancel(RUNNING);
