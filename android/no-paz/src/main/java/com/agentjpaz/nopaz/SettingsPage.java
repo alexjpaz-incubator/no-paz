@@ -52,6 +52,8 @@ final class SettingsPage {
     private ViewGroup rows;
     private android.widget.LinearLayout steps;
     private String stepsDrawn;
+    private android.widget.LinearLayout routines;
+    private String routinesDrawn;
 
     SettingsPage(MainActivity activity, ViewGroup list) {
         this.activity = activity;
@@ -78,18 +80,25 @@ final class SettingsPage {
                     .putExtra(Settings.EXTRA_CHANNEL_ID, Nudges.CHANNEL));
         });
 
+        group(R.string.group_routines);
+        hint(R.string.routines_hint);
+        routines = new android.widget.LinearLayout(activity);
+        routines.setOrientation(android.widget.LinearLayout.VERTICAL);
+        routines.setId(R.id.routine_list);
+        rows.addView(routines);
+        drawn.add(this::drawRoutines);
+        Button routine = button(com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        routine.setId(R.id.routine_add);
+        routine.setText(R.string.routine_add);
+        routine.setOnClickListener(view -> RoutineDialog.show(activity, -1));
+
         group(R.string.group_quiet);
         toggle(R.string.quiet, "quiet", () -> Store.quiet(activity));
         row(R.string.quiet_from, () -> time(Store.quietFrom(activity)), () -> pickTime("quietFrom", Store.quietFrom(activity)));
         row(R.string.quiet_to, () -> time(Store.quietTo(activity)), () -> pickTime("quietTo", Store.quietTo(activity)));
 
         group(R.string.group_ring);
-        TextView hint = new TextView(activity);
-        hint.setText(R.string.steps_hint);
-        hint.setTextColor(com.google.android.material.color.MaterialColors.getColor(
-                hint, com.google.android.material.R.attr.colorOnSurfaceVariant));
-        hint.setPadding(dp(20), 0, dp(20), dp(4));
-        rows.addView(hint);
+        hint(R.string.steps_hint);
         steps = new android.widget.LinearLayout(activity);
         steps.setOrientation(android.widget.LinearLayout.VERTICAL);
         steps.setId(R.id.steps);
@@ -131,6 +140,34 @@ final class SettingsPage {
     void draw() {
         for (Runnable row : drawn) {
             row.run();
+        }
+    }
+
+    private void hint(int text) {
+        TextView hint = new TextView(activity);
+        hint.setText(text);
+        hint.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                hint, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        hint.setPadding(dp(20), 0, dp(20), dp(4));
+        rows.addView(hint);
+    }
+
+    /** The routines, one row each, with when they start. */
+    private void drawRoutines() {
+        JSONArray now = Routines.all(activity);
+        if (now.toString().equals(routinesDrawn)) {
+            return;
+        }
+        routinesDrawn = now.toString();
+        routines.removeAllViews();
+        for (int i = 0; i < now.length(); i++) {
+            JSONObject routine = now.optJSONObject(i);
+            View row = activity.getLayoutInflater().inflate(R.layout.row_setting, routines, false);
+            row.<TextView>findViewById(R.id.label).setText(routine.optString("name"));
+            row.<TextView>findViewById(R.id.value).setText(RoutineDialog.when(activity, routine));
+            int index = i;
+            row.setOnClickListener(view -> RoutineDialog.show(activity, index));
+            routines.addView(row);
         }
     }
 
@@ -339,6 +376,10 @@ final class SettingsPage {
     }
 
     private String time(int minutes) {
+        return time(activity, minutes);
+    }
+
+    static String time(android.content.Context activity, int minutes) {
         Calendar time = Calendar.getInstance();
         time.set(Calendar.HOUR_OF_DAY, minutes / 60);
         time.set(Calendar.MINUTE, minutes % 60);
