@@ -11,6 +11,9 @@
             android:id="@+id/page_timers"
             android:title="@string/timers" />
         <item
+            android:id="@+id/page_score"
+            android:title="@string/score" />
+        <item
             android:id="@+id/page_settings"
             android:title="@string/settings" />
     </group>

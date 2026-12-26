@@ -419,7 +419,7 @@ public class NoPazTest {
 
         assertEquals("2 steps", text(screen, R.id.ring_value));
         screen.find(R.id.ring).performClick();
-        assertEquals("the steps are in the settings", 2, screen.<ViewPager2>find(R.id.pager).getCurrentItem());
+        assertEquals("the steps are in the settings", MainActivity.SETTINGS, screen.<ViewPager2>find(R.id.pager).getCurrentItem());
 
         screen.find(R.id.hours).performClick();
         AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
@@ -523,10 +523,12 @@ public class NoPazTest {
         MainActivity screen = screen();
         ViewPager2 pager = screen.find(R.id.pager);
         NavigationView drawer = screen.find(R.id.drawer_menu);
-        assertEquals(3, pager.getAdapter().getItemCount());
+        assertEquals(4, pager.getAdapter().getItemCount());
         assertTrue(drawer.getMenu().findItem(R.id.page_nudges).isChecked());
         drawer.getMenu().performIdentifierAction(R.id.page_settings, 0);
-        assertEquals(2, pager.getCurrentItem());
+        assertEquals(MainActivity.SETTINGS, pager.getCurrentItem());
+        drawer.getMenu().performIdentifierAction(R.id.page_score, 0);
+        assertEquals(MainActivity.SCORE, pager.getCurrentItem());
         pager.setCurrentItem(1, false); // as a swipe does
         shadowOf(Looper.getMainLooper()).idle();
         assertTrue(drawer.getMenu().findItem(R.id.page_timers).isChecked());
@@ -566,7 +568,7 @@ public class NoPazTest {
         assertFalse(Store.rising(app));
         assertEquals("Loudness: 100% of the alarm volume",
                 text((View) screen.find(R.id.loudness).getParent(), R.id.label));
-        screen.<ViewPager2>find(R.id.pager).setCurrentItem(2, false);
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(MainActivity.SETTINGS, false);
         picture(screen, "settings");
 
         screen.find(R.id.reset).performClick();
@@ -803,7 +805,7 @@ public class NoPazTest {
         assertEquals("After 1 minute", text(steps.getChildAt(1), R.id.label));
         assertEquals("Strong vibration, sound", text(steps.getChildAt(1), R.id.value));
         assertEquals("3 steps", text(screen, R.id.ring_value));
-        screen.<ViewPager2>find(R.id.pager).setCurrentItem(2, false);
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(MainActivity.SETTINGS, false);
         picture(screen, "steps");
 
         steps.getChildAt(2).performClick();
@@ -903,5 +905,69 @@ public class NoPazTest {
         }
         // A build made by hand has no releases to read, and says so instead of looking forever.
         assertEquals("Version " + BuildConfig.VERSION_NAME, text(row, R.id.value));
+    }
+
+    private String score(MainActivity screen, String label) {
+        screen.draw();
+        return text(screen.<View>find(R.id.score).findViewWithTag(label), R.id.value);
+    }
+
+    @Test
+    public void scoresHowFarANudgeWent() throws Exception {
+        set(5, 0);
+        MainActivity screen = screen();
+        Nudges.start(app);
+        send(NudgeReceiver.MOVED); // before any nudge
+        assertEquals("1", score(screen, "Moved before the nudge"));
+
+        long nudge = nudged();
+        at(nudge + 10_000);
+        send(NudgeReceiver.MOVED); // at the nudge
+        assertEquals("1", score(screen, "Moved at the nudge"));
+
+        nudge = nudged();
+        at(nudge + 60_000); // the first step began at 45 seconds
+        send(NudgeReceiver.MOVED);
+        assertEquals("1", score(screen, "Moved at step 1, after 45 seconds"));
+        assertEquals("0", score(screen, "Moved at step 2, after 5 minutes"));
+
+        nudge = nudged();
+        at(nudge + 301_000);
+        send(NudgeReceiver.MOVED);
+        assertEquals("1", score(screen, "Moved at step 2, after 5 minutes"));
+        assertEquals("2", text(screen, R.id.good));
+        assertEquals("2", text(screen, R.id.bad));
+        assertEquals("no potato yet", View.GONE, screen.<View>find(R.id.potato).getVisibility());
+    }
+
+    @Test
+    public void aNudgeWithoutAMoveIsAPotato() throws Exception {
+        set(5, 0);
+        MainActivity screen = screen();
+        nudged();
+        at(Nudges.next(app));
+        send(NudgeReceiver.NUDGE); // the next one comes, and the first got no move
+        assertEquals("1", score(screen, "Never moved"));
+        assertEquals("1", text(screen, R.id.bad));
+        assertEquals(View.VISIBLE, screen.<View>find(R.id.potato).getVisibility());
+        assertEquals("\uD83E\uDD54 Potato", text(screen, R.id.potato));
+
+        send(NudgeReceiver.STOP); // stopped instead of moving
+        assertEquals("2", score(screen, "Never moved"));
+        assertEquals("\uD83E\uDD54 Potato × 2", text(screen, R.id.potato));
+
+        Nudges.start(app);
+        send(NudgeReceiver.STOP); // nothing was waiting
+        assertEquals("2", score(screen, "Never moved"));
+
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(MainActivity.SCORE, false);
+        send(NudgeReceiver.MOVED);
+        picture(screen, "score");
+        at(Nudges.clock.millis() + 86_400_000L);
+        assertEquals("a new day starts at nothing", "0", score(screen, "Never moved"));
+        String yesterday = java.time.LocalDate.now(Nudges.clock).minusDays(1).getDayOfWeek()
+                .getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault());
+        assertEquals("0 good · 2 bad · \uD83E\uDD54 × 2", score(screen, yesterday));
+        picture(screen, "score-days");
     }
 }

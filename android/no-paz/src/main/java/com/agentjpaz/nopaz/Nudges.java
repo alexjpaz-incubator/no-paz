@@ -39,6 +39,7 @@ final class Nudges {
 
     static synchronized void start(Context context) {
         long now = clock.millis();
+        Score.gaveUp(context); // the last nudge of the time before, never answered
         int hours = Store.hours(context);
         Store.prefs(context).edit()
                 .putInt("minutes", Store.minutes(context))
@@ -60,7 +61,13 @@ final class Nudges {
         return running(context) && next(context) - clock.millis() > interval(context);
     }
 
+    /** The person stops them. A nudge that still waits for a move gets none. */
     static synchronized void stop(Context context) {
+        Score.gaveUp(context);
+        end(context);
+    }
+
+    private static void end(Context context) {
         Store.prefs(context).edit().remove("next").remove("ends").remove("routine").apply();
         alarms(context).cancel(alarm(context));
         answered(context);
@@ -70,6 +77,7 @@ final class Nudges {
 
     static synchronized void moved(Context context) {
         count(context, "moved");
+        Score.moved(context, running(context));
         answered(context);
         if (running(context)) {
             again(context, clock.millis());
@@ -87,6 +95,7 @@ final class Nudges {
             return;
         }
         int number = count(context, "nudges");
+        Score.nudged(context);
         answered(context); // the one before may still be there
         again(context, now);
         show(context, number, false);
@@ -145,7 +154,7 @@ final class Nudges {
         long ends = ends(context);
         long next = next(context);
         if (ends > 0 && now >= ends) {
-            stop(context);
+            end(context);
         } else if (next <= now || next > afterQuiet(context, now + interval(context))) {
             again(context, now);
         } else {
@@ -203,7 +212,7 @@ final class Nudges {
         long next = afterQuiet(context, now + interval(context));
         long ends = ends(context);
         if (ends > 0 && next > ends) {
-            stop(context);
+            end(context); // the last nudge can still be answered
             return;
         }
         Store.prefs(context).edit().putLong("next", next).apply();
