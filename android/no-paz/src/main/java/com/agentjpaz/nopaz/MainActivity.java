@@ -52,15 +52,17 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The app: three pages to swipe between (the nudges, the timers, the settings), and a drawer that lists them.
- * This class has the first two pages; SettingsPage has the third.
+ * The app: four pages to swipe between (the nudges, the timers, the score, the settings), and a drawer that lists
+ * them. This class has the first two pages; ScorePage and SettingsPage have the others.
  */
 public final class MainActivity extends AppCompatActivity {
     static final String START = "com.agentjpaz.nopaz.START";
     static final int[] HOURS = {1, 2, 4, 8, 12, 0};
-    private static final int[] PAGES = {R.layout.page_nudges, R.layout.page_timers, R.layout.page_settings};
-    private static final int[] PAGE_ITEMS = {R.id.page_nudges, R.id.page_timers, R.id.page_settings};
-    private static final int[] PAGE_NAMES = {R.string.keep_moving, R.string.timers, R.string.settings};
+    private static final int[] PAGES = {R.layout.page_nudges, R.layout.page_timers, R.layout.page_score, R.layout.page_settings};
+    private static final int[] PAGE_ITEMS = {R.id.page_nudges, R.id.page_timers, R.id.page_score, R.id.page_settings};
+    private static final int[] PAGE_NAMES = {R.string.keep_moving, R.string.timers, R.string.score, R.string.settings};
+    static final int SCORE = 2;
+    static final int SETTINGS = 3;
     private static final int COLUMNS = 3;
     private static final long TICK = 250;
 
@@ -71,6 +73,7 @@ public final class MainActivity extends AppCompatActivity {
     private JSONObject icons;
     private final View[] pages = new View[PAGES.length];
     private SettingsPage settings;
+    private ScorePage score;
 
     static PendingIntent open(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class),
@@ -159,6 +162,7 @@ public final class MainActivity extends AppCompatActivity {
         new ItemTouchHelper(drag).attachToRecyclerView(grid);
         Routines.arm(this);
         settings = new SettingsPage(this, find(R.id.settings));
+        score = new ScorePage(this, find(R.id.score));
 
         Slider minutes = find(R.id.minutes);
         minutes.addOnChangeListener((slider, value, byUser) -> {
@@ -169,7 +173,7 @@ public final class MainActivity extends AppCompatActivity {
             }
         });
         find(R.id.hours).setOnClickListener(view -> choose(R.string.stop_after, "hours", HOURS, Store.hours(this)));
-        find(R.id.ring).setOnClickListener(view -> pager.setCurrentItem(2)); // the steps are in the settings
+        find(R.id.ring).setOnClickListener(view -> pager.setCurrentItem(SETTINGS)); // the steps are in the settings
         find(R.id.start).setOnClickListener(view -> startNudges());
         find(R.id.stop).setOnClickListener(view -> {
             Nudges.stop(this);
@@ -259,6 +263,7 @@ public final class MainActivity extends AppCompatActivity {
         drawRoutines();
         drawTimers();
         settings.draw();
+        score.draw();
     }
 
     /** The timers on the screen, in their order. */

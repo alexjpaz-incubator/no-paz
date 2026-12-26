@@ -17,10 +17,13 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
 
 ## The Android app
 
-`android/no-paz`, for Android 10 and later. Its screen is Android's own (Material 3 controls): three pages to swipe
-between, **Keep moving**, **Timers** and **Settings**, and a drawer that lists them (`MainActivity`, `TimerSheet`,
-`SettingsPage`). It reads `defaults.json` and `icons.json` from `public/`, and adds:
+`android/no-paz`, for Android 10 and later. Its screen is Android's own (Material 3 controls): four pages to swipe
+between, **Keep moving**, **Timers**, **Score** and **Settings**, and a drawer that lists them (`MainActivity`,
+`TimerSheet`, `ScorePage`, `SettingsPage`). It reads `defaults.json` and `icons.json` from `public/`, and adds:
 
+- **A score** (`Score`): each day's good and bad. Moving before a nudge or right at it is good; moving only once a
+  step of "If I don't move" had begun is bad, counted by step; a nudge that gets no move at all, or is stopped, is a
+  potato, with a badge.
 - **A widget** that looks like PazTimer's: the first three timers, one tap each. Tap its title
   to start or stop the nudges; while they run, it counts down to the next one.
 - **Nudges as notifications**, with the screen off too, with **I moved** and **Stop** on them. They are set as alarm

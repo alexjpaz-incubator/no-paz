@@ -16,5 +16,9 @@
     <color name="green_dark">#0F4A36</color>
     <color name="green_pale">#B6F2DA</color>
     <color name="red">#FF6B6B</color>
+    <color name="amber">#F2B45A</color>
+    <color name="potato">#C9A26B</color>
+    <color name="potato_dark">#3B2E1C</color>
+    <color name="potato_pale">#F1DDBE</color>
     <color name="red_ink">#2A0A0A</color>
 </resources>
