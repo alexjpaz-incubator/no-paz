@@ -19,7 +19,7 @@ final class Store {
     static final int MIN_MINUTES = 1;
     static final int MAX_MINUTES = 60;
     /** Everything in the settings but the timers. Without one of these, it is as it was at first. */
-    static final String[] SETTINGS = {"minutes", "hours", "ring", "ringFor", "sound", "volume", "rising", "vibrate", "steps",
+    static final String[] SETTINGS = {"minutes", "hours", "ring", "ringFor", "sound", "volume", "rising", "music", "vibrate", "steps",
         "quiet", "quietFrom", "quietTo", "moves"};
 
     private Store() {}
@@ -124,6 +124,11 @@ final class Store {
     /** How loud it rings at most, as a percentage of the phone's alarm volume. */
     static int volume(Context context) {
         return Math.max(10, Math.min(100, config(context).optInt("volume", 100)));
+    }
+
+    /** What the sound does to music that is playing: "pause" it, "lower" it, or "mix" with it. */
+    static String music(Context context) {
+        return config(context).optString("music", "pause");
     }
 
     /** True if the ringing starts quiet and gets louder. */

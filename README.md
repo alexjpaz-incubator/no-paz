@@ -27,8 +27,8 @@ between, **Keep moving**, **Timers** and **Settings**, and a drawer that lists t
   tried on emulators by `.github/workflows/ring.yml`.
 - **Settings**, in the Android app only: nudges every 1 to 60 minutes, your own nudge messages, quiet hours with no
   nudges, the steps above and how long the last one goes on (up to "until I move", which ends after 30 minutes),
-  the sound (the app's tone, the phone's alarm sound, any sound on the phone, or none), its loudness, and whether
-  it gets louder. **Back to the usual settings** can be undone.
+  the sound (the app's tone, the phone's alarm sound, any sound on the phone, or none), its loudness, whether
+  it gets louder, and whether it pauses music, turns it down, or plays along with it. **Back to the usual settings** can be undone.
 
 Timers and settings stay on the phone. The app uses the internet only to update itself, from this repo's
 [releases](https://github.com/alexjpaz-incubator/no-paz/releases). Allow it once, when it asks. From Android 12 updates

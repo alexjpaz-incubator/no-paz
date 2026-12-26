@@ -155,6 +155,8 @@ public final class MainActivity extends AppCompatActivity {
         minutes.addOnChangeListener((slider, value, byUser) -> {
             if (byUser) {
                 change("minutes", Math.round(value));
+                Nudges.retime(this);
+                draw();
             }
         });
         find(R.id.hours).setOnClickListener(view -> choose(R.string.stop_after, "hours", HOURS, Store.hours(this)));
@@ -213,7 +215,6 @@ public final class MainActivity extends AppCompatActivity {
     void draw() {
         boolean running = Nudges.running(this);
         int minutes = Store.minutes(this);
-        show(R.id.setup, !running);
         show(R.id.dial, running);
         show(R.id.start, !running);
         show(R.id.stop, running);
@@ -230,6 +231,8 @@ public final class MainActivity extends AppCompatActivity {
             long seconds = (left + 999) / 1000;
             text(R.id.big, seconds < 3600 ? String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
                     : String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60));
+            text(R.id.until, !Nudges.held(this) ? getString(R.string.until_you_move) : getString(R.string.quiet_until,
+                    android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(Nudges.next(this)))));
             this.<CircularProgressIndicator>find(R.id.arc)
                     .setProgressCompat((int) Math.min(1000, left * 1000 / Nudges.interval(this)), false);
         }

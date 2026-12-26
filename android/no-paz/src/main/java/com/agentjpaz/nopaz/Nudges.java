@@ -47,6 +47,19 @@ final class Nudges {
         again(context, now);
     }
 
+    /** The minutes were changed while nudges run: the next one counts from now, with the new ones. */
+    static synchronized void retime(Context context) {
+        if (running(context)) {
+            Store.prefs(context).edit().putInt("minutes", Store.minutes(context)).apply();
+            again(context, clock.millis());
+        }
+    }
+
+    /** True if the next nudge waits for the end of the quiet hours. */
+    static boolean held(Context context) {
+        return running(context) && next(context) - clock.millis() > interval(context);
+    }
+
     static synchronized void stop(Context context) {
         Store.prefs(context).edit().remove("next").remove("ends").apply();
         alarms(context).cancel(alarm(context));

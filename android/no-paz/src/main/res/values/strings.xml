@@ -34,6 +34,7 @@
         <item quantity="other">%d steps</item>
     </plurals>
     <string name="until_you_move">until you move</string>
+    <string name="quiet_until">quiet until %s</string>
     <string name="no_moves">No moves yet today.</string>
     <string name="today">Today: nudged %1$s, moved %2$s.</string>
     <plurals name="times">
@@ -101,6 +102,10 @@
     <string name="sound_none">No sound</string>
     <string name="sound_chosen">A sound of yours</string>
     <string name="no_sounds">This phone has no list of sounds to choose from.</string>
+    <string name="music">While music plays</string>
+    <string name="music_pause">Pause the music</string>
+    <string name="music_lower">Turn the music down</string>
+    <string name="music_mix">Play along with it</string>
     <string name="loudness">Loudness: %d%% of the alarm volume</string>
     <string name="rising">Start quiet and get louder</string>
     <string name="vibration">Vibration</string>
