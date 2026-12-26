@@ -19,6 +19,7 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 
+import com.agentjpaz.updater.UpdateNow;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
@@ -46,6 +47,8 @@ final class SettingsPage {
 
     private final MainActivity activity;
     private final ViewGroup list;
+    /** What the update row says in place of the version, or 0. */
+    private int update;
     private final List<Runnable> drawn = new ArrayList<>();
     private final ActivityResultLauncher<Intent> sounds;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -128,6 +131,10 @@ final class SettingsPage {
             handler.postDelayed(activity::draw, 300); // the service starts and stops a moment later
         });
         drawn.add(() -> set(ring, activity.getString(RingService.on ? R.string.ring_stop : R.string.ring_now)));
+
+        group(R.string.group_app);
+        row(R.string.update_now, () -> update != 0 ? activity.getString(update)
+                : activity.getString(R.string.version, BuildConfig.VERSION_NAME), this::update);
 
         rows = list;
         Button reset = button(com.google.android.material.R.attr.materialButtonOutlinedStyle);
@@ -299,6 +306,22 @@ final class SettingsPage {
             steps.put(step);
         }
         activity.change("steps", steps);
+    }
+
+    /** Looks for a newer version now. The updater does so by itself only while the app is closed. */
+    private void update() {
+        if (update == R.string.update_looking) {
+            return;
+        }
+        update = R.string.update_looking;
+        UpdateNow.check(activity, state -> {
+            update = state == UpdateNow.INSTALLING ? R.string.update_installing : 0;
+            if (state == UpdateNow.INSTALLING) {
+                return; // Android closes the app, or asks in a notification
+            }
+            activity.say(activity.getString(state == UpdateNow.NEWEST ? R.string.update_newest
+                    : state == UpdateNow.OFF ? R.string.update_off : R.string.update_failed));
+        });
     }
 
     private void group(int title) {

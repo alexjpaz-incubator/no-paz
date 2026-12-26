@@ -36,7 +36,8 @@ between, **Keep moving**, **Timers** and **Settings**, and a drawer that lists t
 
 Timers and settings stay on the phone. The app uses the internet only to update itself, from this repo's
 [releases](https://github.com/alexjpaz-incubator/no-paz/releases). Allow it once, when it asks. From Android 12 updates
-install by themselves while the app isn't open, and running nudges go on after one. The code is `android/updater`, shared by our Android apps.
+install by themselves while the app isn't open, and running nudges go on after one. **Update now** in Settings looks
+right away. The code is `android/updater`, shared by our Android apps.
 
 A merge to `main` builds and signs it (`.github/workflows/app.yml`) and the web app serves it at `/android/no-paz.apk`,
 for the first install.
