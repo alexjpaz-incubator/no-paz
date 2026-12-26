@@ -34,6 +34,49 @@
                         android:text="@string/keep_moving"
                         android:textAppearance="?textAppearanceTitleLarge" />
 
+                    <FrameLayout
+                        android:id="@+id/dial"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:visibility="gone">
+
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
+                            android:id="@+id/arc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:max="1000"
+                            app:indicatorInset="0dp"
+                            app:indicatorSize="208dp"
+                            app:trackColor="?colorSurfaceContainerHighest"
+                            app:trackCornerRadius="6dp"
+                            app:trackThickness="12dp" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/big"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:textAppearance="?textAppearanceDisplayMedium" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:id="@+id/until"
+                                android:textAppearance="?textAppearanceBodyMedium"
+                                android:textColor="?colorOnSurfaceVariant" />
+                        </LinearLayout>
+                    </FrameLayout>
+
                     <LinearLayout
                         android:id="@+id/setup"
                         android:layout_width="match_parent"
@@ -98,49 +141,6 @@
                                 android:textColor="?colorSecondary" />
                         </LinearLayout>
                     </LinearLayout>
-
-                    <FrameLayout
-                        android:id="@+id/dial"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:visibility="gone">
-
-                        <com.google.android.material.progressindicator.CircularProgressIndicator
-                            android:id="@+id/arc"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no"
-                            android:max="1000"
-                            app:indicatorInset="0dp"
-                            app:indicatorSize="208dp"
-                            app:trackColor="?colorSurfaceContainerHighest"
-                            app:trackCornerRadius="6dp"
-                            app:trackThickness="12dp" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/big"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:textAppearance="?textAppearanceDisplayMedium" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/until_you_move"
-                                android:textAppearance="?textAppearanceBodyMedium"
-                                android:textColor="?colorOnSurfaceVariant" />
-                        </LinearLayout>
-                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"

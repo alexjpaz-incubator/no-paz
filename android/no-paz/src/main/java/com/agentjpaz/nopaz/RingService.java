@@ -166,19 +166,30 @@ public final class RingService extends Service {
         return MediaPlayer.create(this, R.raw.ring, ALARM, session);
     }
 
-    /** Other apps pause while this has the sound, and go on after it. During a call it isn't given, so it only vibrates. */
+    /**
+     * Other apps pause while this has the sound, and go on after it, or only get quieter, as the settings say. During
+     * a call it isn't given, so it only vibrates. To play along with music it asks for nothing, and keeps out of calls itself.
+     */
     private void playOverMusic() {
         AudioManager audio = getSystemService(AudioManager.class);
-        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(ALARM)
-                .setOnAudioFocusChangeListener(change -> {
-                    if (change < 0) {
-                        silence(); // a call came in, or something else took over
-                    }
-                }, handler)
-                .build();
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            return;
+        String music = Store.music(this);
+        if (music.equals("mix")) {
+            if (audio.getMode() != AudioManager.MODE_NORMAL) {
+                return;
+            }
+        } else {
+            focus = new AudioFocusRequest.Builder(music.equals("lower")
+                            ? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK : AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(ALARM)
+                    .setOnAudioFocusChangeListener(change -> {
+                        if (change < 0) {
+                            silence(); // a call came in, or something else took over
+                        }
+                    }, handler)
+                    .build();
+            if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                return;
+            }
         }
         player = sound(audio.generateAudioSessionId());
         if (player == null) {

@@ -40,6 +40,7 @@ final class SettingsPage {
     static final int[] RING_FOR = {30, 60, 120, 300, 0};
     private static final String[] SOUNDS = {"tone", "alarm", "", "none"}; // "": one that is chosen
     private static final String[] VIBRATIONS = {"erratic", "strong", "gentle", "off"};
+    private static final String[] MUSIC = {"pause", "lower", "mix"};
     static final int[] WAITS = {15, 30, 45, 60, 120, 180, 300, 600, 900};
     private static final int MOST_STEPS = 6;
 
@@ -102,6 +103,9 @@ final class SettingsPage {
         row(R.string.ring_for, () -> activity.ringFor(Store.ringFor(activity)),
                 () -> activity.choose(R.string.ring_for, "ringFor", RING_FOR, Store.ringFor(activity)));
         row(R.string.ring_sound, this::soundName, this::chooseSound);
+        row(R.string.music, () -> musics()[Math.max(0, indexOf(MUSIC, Store.music(activity)))],
+                () -> activity.choose(R.string.music, musics(), indexOf(MUSIC, Store.music(activity)),
+                        which -> activity.change("music", MUSIC[which])));
         loudness();
         toggle(R.string.rising, "rising", () -> Store.rising(activity));
         Button ring = button(com.google.android.material.R.attr.materialButtonTonalStyle);
@@ -349,6 +353,11 @@ final class SettingsPage {
                 .build();
         picker.addOnPositiveButtonClickListener(view -> activity.change(key, picker.getHour() * 60 + picker.getMinute()));
         picker.show(activity.getSupportFragmentManager(), key);
+    }
+
+    private String[] musics() {
+        return new String[] {activity.getString(R.string.music_pause), activity.getString(R.string.music_lower),
+            activity.getString(R.string.music_mix)};
     }
 
     private String[] vibrations() {

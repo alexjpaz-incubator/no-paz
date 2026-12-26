@@ -3,6 +3,7 @@ package com.agentjpaz.nopaz;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -380,7 +381,8 @@ public class NoPazTest {
 
         screen.find(R.id.start).performClick();
         assertTrue(Nudges.running(app));
-        assertEquals(View.GONE, screen.find(R.id.setup).getVisibility());
+        assertEquals("the minutes can still be set", View.VISIBLE, screen.find(R.id.setup).getVisibility());
+        assertEquals("until you move", text(screen, R.id.until));
         assertEquals("10:00", text(screen, R.id.big));
         at(Nudges.clock.millis() + 150_000);
         screen.draw();
@@ -394,7 +396,7 @@ public class NoPazTest {
 
         screen.find(R.id.stop).performClick();
         assertFalse(Nudges.running(app));
-        assertEquals(View.VISIBLE, screen.find(R.id.setup).getVisibility());
+        assertEquals(View.GONE, screen.find(R.id.dial).getVisibility());
     }
 
     @Test
@@ -588,6 +590,48 @@ public class NoPazTest {
         assertFalse(shadowOf(ring.get()).isStoppedBySelf());
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RingService.lasts(app)));
         assertTrue(shadowOf(ring.get()).isStoppedBySelf());
+        ring.destroy();
+    }
+
+    @Test
+    public void newMinutesCountAtOnceWhileNudgesRun() throws Exception {
+        long start = nudged() - 10 * MINUTE;
+        at(start + 12 * MINUTE);
+        set(5, 0);
+        Nudges.retime(app);
+        assertEquals(start + 17 * MINUTE, Nudges.next(app));
+        assertEquals(5 * MINUTE, Nudges.interval(app));
+        assertFalse(Nudges.held(app));
+    }
+
+    @Test
+    public void theScreenSaysWhenQuietHoursHoldANudgeBack() throws Exception {
+        ZoneId zone = ZoneId.of("UTC");
+        long early = ZonedDateTime.of(2026, 12, 26, 6, 25, 28, 0, zone).toInstant().toEpochMilli();
+        Nudges.clock = Clock.fixed(Instant.ofEpochMilli(early), zone);
+        Store.save(app, Store.config(app).put("quiet", true).put("minutes", 5));
+        MainActivity screen = screen();
+        screen.find(R.id.start).performClick();
+        assertEquals("34:32", text(screen, R.id.big));
+        assertTrue(Nudges.held(app));
+        assertTrue(text(screen, R.id.until), text(screen, R.id.until).startsWith("quiet until 7:00"));
+        picture(screen, "held");
+    }
+
+    @Test
+    public void theSoundCanLeaveMusicAlone() throws Exception {
+        ShadowAudioManager audio = shadowOf(app.getSystemService(AudioManager.class));
+        Store.save(app, Store.config(app).put("steps", new JSONArray().put(Store.step(45, "off", true))).put("music", "lower"));
+        ServiceController<RingService> ring = Robolectric.buildService(RingService.class).create().startCommand(0, 1);
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, audio.getLastAudioFocusRequest().durationHint);
+        ring.destroy();
+
+        Store.save(app, Store.config(app).put("music", "mix"));
+        MainActivity screen = screen();
+        assertEquals("Play along with it", text(setting(screen, "While music plays"), R.id.value));
+        ShadowAudioManager.AudioFocusRequest before = audio.getLastAudioFocusRequest();
+        ring = Robolectric.buildService(RingService.class).create().startCommand(0, 1);
+        assertSame("it asks for nothing", before, audio.getLastAudioFocusRequest());
         ring.destroy();
     }
 
