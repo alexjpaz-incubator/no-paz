@@ -160,7 +160,7 @@
     <string name="hint_hold">Hold for a second.</string>
     <string name="hint_taps">Tap three times.</string>
     <string name="group_answers">Answering a nudge</string>
-    <string name="answers_hint">A nudge can be answered three ways: the acknowledging button, a snooze that keeps it quiet for a while, and Stop. The gestures are for the buttons on the Keep moving page. The volume buttons answer while the app is open.</string>
+    <string name="answers_hint">A nudge can be answered three ways: the acknowledging button, a snooze that keeps it quiet for a while, and Stop. The gestures are for the buttons on the Keep moving page. The volume buttons answer while the app is open, and once the phone has started to insist.</string>
     <string name="ack_says">The button says</string>
     <string name="ack_says_hint">A routine can have its own words: change the routine to set them.</string>
     <string name="snooze_for">Snooze for</string>

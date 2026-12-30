@@ -8,6 +8,10 @@ import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
@@ -57,6 +61,9 @@ public final class RingService extends Service {
     private boolean trial;
     private long nudged;
     private long end; // how long the last step goes on
+    private MediaSession keys;
+    private BroadcastReceiver volumes;
+    private long keyAt;
 
     static void start(Context context) {
         context.startForegroundService(new Intent(context, RingService.class));
@@ -84,6 +91,7 @@ public final class RingService extends Service {
         awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "no-paz:ring");
         awake.acquire(Math.max(0, starts(steps.length() - 1) - now) + end + 5_000);
         on = true;
+        listenToKeys();
         int step = 0; // the one that is due, if this starts late
         while (step + 1 < steps.length() && starts(step + 1) <= now) {
             step++;
@@ -116,6 +124,52 @@ public final class RingService extends Service {
             handler.postDelayed(() -> begin(number + 1), Math.max(0, starts(number + 1) - Nudges.clock.millis()));
         } else {
             handler.postDelayed(this::giveUp, end);
+        }
+    }
+
+    /**
+     * The volume buttons answer while this is at it, with the screen off too. Android gives them to the media session
+     * that plays, and this one says it plays the alarm. The button then changes the alarm's volume: that change is
+     * the sign, and it is put back.
+     */
+    private void listenToKeys() {
+        if (Answers.key(this, true).equals(Answers.NONE) && Answers.key(this, false).equals(Answers.NONE)) {
+            return;
+        }
+        try {
+            keys = new MediaSession(this, "no-paz");
+            keys.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1).build());
+            keys.setPlaybackToLocal(ALARM);
+            keys.setActive(true);
+        } catch (RuntimeException e) {
+            keys = null; // some phones don't allow it: the buttons on the screen still answer
+            return;
+        }
+        volumes = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                int stream = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1);
+                int now = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", 0);
+                int before = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", now);
+                long time = android.os.SystemClock.elapsedRealtime();
+                if (stream < 0 || now == before || time - keyAt < 1_000) {
+                    return; // nothing changed, or it is the same press, or the volume going back
+                }
+                keyAt = time;
+                try {
+                    getSystemService(AudioManager.class).setStreamVolume(stream, before, 0);
+                } catch (RuntimeException e) {
+                    // do not disturb may forbid it: the volume stays where the button put it
+                }
+                android.util.Log.i("NoPaz", "A volume button answers: " + (now > before ? "up" : "down"));
+                Answers.run(context, Answers.key(context, now > before));
+            }
+        };
+        IntentFilter changes = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(volumes, changes, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(volumes, changes);
         }
     }
 
@@ -237,6 +291,13 @@ public final class RingService extends Service {
     @Override
     public void onDestroy() {
         on = false;
+        if (volumes != null) {
+            unregisterReceiver(volumes);
+        }
+        if (keys != null) {
+            keys.setActive(false);
+            keys.release();
+        }
         handler.removeCallbacksAndMessages(null);
         silence();
         getSystemService(Vibrator.class).cancel();

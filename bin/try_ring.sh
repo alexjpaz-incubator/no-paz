@@ -23,7 +23,8 @@ wait_for() { # <what> <seconds> <yes|no> <pattern> <dumpsys arguments...>
   done
   echo "FAILED: $what"
   grep -E "$app|ocus" <<< "$dump" | head -40 || true
-  adb logcat -d -t 400 | grep -E "AndroidRuntime|nopaz|ForegroundService|AudioHardening" || true
+  adb logcat -d -t 400 | grep -E "AndroidRuntime|nopaz|NoPaz|ForegroundService|AudioHardening|MediaSession|volume" || true
+  adb shell dumpsys media_session | head -60 || true
   exit 1
 }
 
@@ -69,6 +70,11 @@ wait_for "the notification asks again" 5 yes "Still sitting" notification --nore
 adb shell am broadcast -n "$receiver" -a com.agentjpaz.nopaz.SNOOZE
 wait_for "a snooze quiets it" 8 no "isForeground=true" activity services "$app"
 wait_for "it goes on after the snooze" 30 yes "isForeground=true" activity services "$app"
+
+# Volume down snoozes too, with the screen still off.
+adb shell input keyevent KEYCODE_VOLUME_DOWN
+wait_for "volume down snoozes it" 8 no "isForeground=true" activity services "$app"
+wait_for "it goes on after that snooze" 30 yes "isForeground=true" activity services "$app"
 
 adb shell am broadcast -n "$receiver" -a com.agentjpaz.nopaz.MOVED
 wait_for "it stops on I moved" 10 no "RingService" activity services "$app"
