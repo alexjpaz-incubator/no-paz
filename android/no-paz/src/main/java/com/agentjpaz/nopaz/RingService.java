@@ -63,6 +63,9 @@ public final class RingService extends Service {
     private long end; // how long the last step goes on
     private MediaSession keys;
     private BroadcastReceiver volumes;
+    private android.media.AudioTrack silence;
+    private static final AudioAttributes MEDIA = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     private long keyAt;
 
     static void start(Context context) {
@@ -128,9 +131,9 @@ public final class RingService extends Service {
     }
 
     /**
-     * The volume buttons answer while this is at it, with the screen off too. Android gives them to the media session
-     * that plays, and this one says it plays the alarm. The button then changes the alarm's volume: that change is
-     * the sign, and it is put back.
+     * The volume buttons answer while this is at it, with the screen off too. With the screen off Android only heeds
+     * them while media plays, so this plays silence as media, and has a media session that says so. The button then
+     * changes the media volume: that change is the sign, and it is put back.
      */
     private void listenToKeys() {
         if (Answers.key(this, true).equals(Answers.NONE) && Answers.key(this, false).equals(Answers.NONE)) {
@@ -139,11 +142,25 @@ public final class RingService extends Service {
         try {
             keys = new MediaSession(this, "no-paz");
             keys.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1).build());
-            keys.setPlaybackToLocal(ALARM);
+            keys.setPlaybackToLocal(MEDIA);
             keys.setActive(true);
+            int frames = 8_000;
+            silence = new android.media.AudioTrack.Builder()
+                    .setAudioAttributes(MEDIA)
+                    .setAudioFormat(new android.media.AudioFormat.Builder()
+                            .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).setSampleRate(frames)
+                            .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setTransferMode(android.media.AudioTrack.MODE_STATIC)
+                    .setBufferSizeInBytes(frames * 2)
+                    .build();
+            silence.write(new short[frames], 0, frames);
+            silence.setLoopPoints(0, frames, -1);
+            silence.play();
         } catch (RuntimeException e) {
-            keys = null; // some phones don't allow it: the buttons on the screen still answer
-            return;
+            // some phones don't allow it: the buttons on the screen still answer
+            if (keys == null) {
+                return;
+            }
         }
         volumes = new BroadcastReceiver() {
             @Override
@@ -293,6 +310,9 @@ public final class RingService extends Service {
         on = false;
         if (volumes != null) {
             unregisterReceiver(volumes);
+        }
+        if (silence != null) {
+            silence.release();
         }
         if (keys != null) {
             keys.setActive(false);

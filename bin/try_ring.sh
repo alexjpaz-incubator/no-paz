@@ -25,6 +25,7 @@ wait_for() { # <what> <seconds> <yes|no> <pattern> <dumpsys arguments...>
   grep -E "$app|ocus" <<< "$dump" | head -40 || true
   adb logcat -d -t 400 | grep -E "AndroidRuntime|nopaz|NoPaz|ForegroundService|AudioHardening|MediaSession|volume" || true
   adb shell dumpsys media_session | head -60 || true
+  adb shell dumpsys audio | grep -iE "STREAM_MUSIC|STREAM_ALARM|Current:|adjust|setStreamVolume|volume" | tail -40 || true
   exit 1
 }
 
