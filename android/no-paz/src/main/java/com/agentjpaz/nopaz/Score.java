@@ -21,6 +21,8 @@ final class Score {
     static final String NUDGE = "0";
     /** Never moved. */
     static final String POTATO = "potato";
+    /** Snoozes. They are neither good nor bad: what counts is how the nudge ends. */
+    static final String SNOOZED = "snoozed";
     private static final int DAYS_KEPT = 60;
 
     private Score() {}
@@ -52,6 +54,10 @@ final class Score {
         add(context, String.valueOf(level));
     }
 
+    static void snoozed(Context context) {
+        add(context, SNOOZED);
+    }
+
     /** The nudge that waits, if any, gets no move: it was stopped, or the next one came. */
     static void gaveUp(Context context) {
         if (Store.prefs(context).getLong("open", 0) > 0) {
@@ -75,7 +81,7 @@ final class Score {
         int bad = 0;
         for (Iterator<String> keys = day.keys(); keys.hasNext(); ) {
             String key = keys.next();
-            if (!EARLY.equals(key) && !NUDGE.equals(key)) {
+            if (!EARLY.equals(key) && !NUDGE.equals(key) && !SNOOZED.equals(key)) {
                 bad += day.optInt(key);
             }
         }
@@ -89,7 +95,7 @@ final class Score {
             try {
                 most = Math.max(most, Integer.parseInt(keys.next()));
             } catch (NumberFormatException e) {
-                // EARLY or POTATO
+                // EARLY, POTATO or SNOOZED
             }
         }
         return most;

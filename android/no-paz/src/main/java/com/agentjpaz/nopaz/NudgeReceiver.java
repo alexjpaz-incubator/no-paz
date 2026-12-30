@@ -9,6 +9,7 @@ public final class NudgeReceiver extends BroadcastReceiver {
     static final String NUDGE = "com.agentjpaz.nopaz.NUDGE";
     static final String RING = "com.agentjpaz.nopaz.RING";
     static final String MOVED = "com.agentjpaz.nopaz.MOVED";
+    static final String SNOOZE = "com.agentjpaz.nopaz.SNOOZE";
     static final String STOP = "com.agentjpaz.nopaz.STOP";
     static final String ROUTINE = "com.agentjpaz.nopaz.ROUTINE";
 
@@ -19,6 +20,7 @@ public final class NudgeReceiver extends BroadcastReceiver {
             case NUDGE -> Nudges.nudge(context);
             case RING -> Nudges.ring(context);
             case MOVED -> Nudges.moved(context);
+            case SNOOZE -> Nudges.snooze(context);
             case STOP -> Nudges.stop(context);
             case ROUTINE -> Routines.due(context);
             default -> {

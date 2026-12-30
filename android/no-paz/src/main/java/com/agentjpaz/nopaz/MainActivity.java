@@ -175,22 +175,43 @@ public final class MainActivity extends AppCompatActivity {
         find(R.id.hours).setOnClickListener(view -> choose(R.string.stop_after, "hours", HOURS, Store.hours(this)));
         find(R.id.ring).setOnClickListener(view -> pager.setCurrentItem(SETTINGS)); // the steps are in the settings
         find(R.id.start).setOnClickListener(view -> startNudges());
-        find(R.id.stop).setOnClickListener(view -> {
-            Nudges.stop(this);
-            draw();
-        });
-        find(R.id.moved).setOnClickListener(view -> {
-            Nudges.moved(this);
-            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
-            say(getString(Nudges.running(this) ? R.string.moved_again : R.string.moved_done));
-            draw();
-        });
+        this.<AnswerButton>find(R.id.moved).onDone(() -> answer(Answers.ACK));
+        this.<AnswerButton>find(R.id.snooze).onDone(() -> answer(Answers.SNOOZE));
+        this.<AnswerButton>find(R.id.stop).onDone(() -> answer(Answers.STOP));
+        this.<AnswerButton>find(R.id.snooze).colors(getColor(R.color.blue), getColor(R.color.background));
+        this.<AnswerButton>find(R.id.stop).colors(getColor(R.color.muted), getColor(R.color.background));
         find(R.id.add).setOnClickListener(view -> TimerSheet.show(this, -1));
         this.<TextView>find(R.id.version).setText(getString(R.string.version, BuildConfig.VERSION_NAME));
         draw();
         if (state == null) {
             handle(getIntent());
         }
+    }
+
+    /** An answer from a button on the screen or a volume button. */
+    void answer(String answer) {
+        boolean snoozes = answer.equals(Answers.SNOOZE) && Nudges.waiting(this) && !Nudges.snoozed(this);
+        Answers.run(this, answer);
+        if (answer.equals(Answers.ACK)) {
+            say(getString(Nudges.running(this) ? R.string.moved_again : R.string.moved_done));
+        } else if (snoozes && Nudges.snoozed(this)) {
+            say(getString(R.string.snoozed, seconds(Answers.snooze(this))));
+        }
+        draw();
+    }
+
+    /** While a nudge waits, the volume buttons answer it, as the settings say. */
+    @Override
+    public boolean onKeyDown(int code, android.view.KeyEvent event) {
+        boolean up = code == android.view.KeyEvent.KEYCODE_VOLUME_UP;
+        if ((up || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) && Nudges.waiting(this)
+                && !Answers.key(this, up).equals(Answers.NONE)) {
+            if (event.getRepeatCount() == 0) {
+                answer(Answers.key(this, up));
+            }
+            return true;
+        }
+        return super.onKeyDown(code, event);
     }
 
     @Override
@@ -231,7 +252,13 @@ public final class MainActivity extends AppCompatActivity {
         show(R.id.dial, running);
         show(R.id.start, !running);
         show(R.id.stop, running);
-        show(R.id.moved, running || Nudges.waiting(this));
+        boolean waiting = Nudges.waiting(this);
+        show(R.id.moved, running || waiting);
+        show(R.id.snooze, waiting);
+        this.<AnswerButton>find(R.id.moved).set(Answers.ack(this), Answers.gesture(this, Answers.ACK));
+        this.<AnswerButton>find(R.id.snooze).set(Nudges.snoozed(this) ? getString(R.string.snooze_more)
+                : getString(R.string.snooze), Answers.gesture(this, Answers.SNOOZE));
+        this.<AnswerButton>find(R.id.stop).set(getString(R.string.stop), Answers.gesture(this, Answers.STOP));
 
         text(R.id.every, getString(R.string.every, minutes));
         this.<Slider>find(R.id.minutes).setValue(minutes);

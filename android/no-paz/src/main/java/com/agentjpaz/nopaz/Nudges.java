@@ -42,6 +42,7 @@ final class Nudges {
         Score.gaveUp(context); // the last nudge of the time before, never answered
         int hours = Store.hours(context);
         Store.prefs(context).edit()
+                .remove("routine") // Routines.start names it after this
                 .putInt("minutes", Store.minutes(context))
                 .putLong("ends", hours == 0 ? 0 : now + hours * 3_600_000L)
                 .apply();
@@ -112,9 +113,10 @@ final class Nudges {
 
     private static void ringLater(Context context, long now, int number) {
         int seconds = Store.ring(context);
+        // Without steps nothing follows, but the nudge still waits for its answer, and can be snoozed.
+        Store.prefs(context).edit().putLong("ring", now + Math.max(1, seconds) * 1000L).putLong("nudged", now)
+                .putInt("move", number).apply();
         if (seconds > 0) {
-            Store.prefs(context).edit().putLong("ring", now + seconds * 1000L).putLong("nudged", now)
-                    .putInt("move", number).apply();
             alarms(context).setAlarmClock(
                     new AlarmManager.AlarmClockInfo(now + seconds * 1000L, MainActivity.open(context)),
                     broadcast(context, NudgeReceiver.RING));
@@ -128,7 +130,40 @@ final class Nudges {
             return; // answered just now
         }
         notifications(context).cancel(NUDGE);
+        Store.prefs(context).edit().remove("snoozed").apply();
+        if (Store.steps(context).length() == 0) { // after a snooze: there is nothing to go on with, so it comes again
+            show(context, Store.prefs(context).getInt("move", 1), !running(context));
+            return;
+        }
         RingService.start(context);
+    }
+
+    /**
+     * Quiet for a while: the nudge stops vibrating and ringing, and goes on where it would be by then. A nudge that
+     * has no steps comes again instead.
+     */
+    static synchronized void snooze(Context context) {
+        SharedPreferences prefs = Store.prefs(context);
+        if (!waiting(context)) {
+            return;
+        }
+        if (prefs.getBoolean("trial", false)) {
+            answered(context);
+            return;
+        }
+        long again = clock.millis() + Answers.snooze(context) * 1000L;
+        RingService.stop(context);
+        notifications(context).cancel(NUDGE);
+        notifications(context).cancel(RINGING);
+        prefs.edit().putLong("ring", again).putBoolean("snoozed", true).apply();
+        alarms(context).setAlarmClock(
+                new AlarmManager.AlarmClockInfo(again, MainActivity.open(context)), broadcast(context, NudgeReceiver.RING));
+        Score.snoozed(context);
+    }
+
+    /** True while a snooze holds the nudge. */
+    static boolean snoozed(Context context) {
+        return waiting(context) && Store.prefs(context).getBoolean("snoozed", false);
     }
 
     /** True from a nudge until "I moved", "Stop" or the next nudge. */
@@ -137,7 +172,7 @@ final class Nudges {
     }
 
     private static void answered(Context context) {
-        Store.prefs(context).edit().remove("ring").remove("trial").apply();
+        Store.prefs(context).edit().remove("ring").remove("trial").remove("snoozed").apply();
         alarms(context).cancel(broadcast(context, NudgeReceiver.RING));
         RingService.stop(context);
         notifications(context).cancel(NUDGE);
@@ -244,9 +279,8 @@ final class Nudges {
         Notification.Builder nudge = move(context, CHANNEL, number, R.string.time_to_move)
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setAutoCancel(true);
-        if (running(context)) {
-            nudge.addAction(action(context, R.string.stop, NudgeReceiver.STOP));
-        } else {
+        answers(context, nudge, running(context));
+        if (!running(context)) {
             nudge.setSubText(context.getString(test ? R.string.test : R.string.last_one));
         }
         // Taken away first: an update of one that is still there may not pop up again.
@@ -257,10 +291,10 @@ final class Nudges {
     /** What RingService shows. It makes the noise itself, so this has none. */
     static Notification ringing(Context context) {
         notifications(context); // the channel must exist
-        return move(context, CHANNEL_RINGING, Store.prefs(context).getInt("move", 1), R.string.still_there)
-                .setCategory(Notification.CATEGORY_ALARM)
-                .addAction(action(context, R.string.stop, NudgeReceiver.STOP))
-                .build();
+        Notification.Builder ringing = move(context, CHANNEL_RINGING, Store.prefs(context).getInt("move", 1),
+                R.string.still_there).setCategory(Notification.CATEGORY_ALARM);
+        answers(context, ringing, true);
+        return ringing.build();
     }
 
     private static Notification.Builder move(Context context, String channel, int number, int title) {
@@ -273,8 +307,18 @@ final class Nudges {
                 .setContentText(move)
                 .setStyle(new Notification.BigTextStyle().bigText(move))
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setContentIntent(MainActivity.open(context))
-                .addAction(action(context, R.string.moved, NudgeReceiver.MOVED));
+                .setContentIntent(MainActivity.open(context));
+    }
+
+    /** The buttons that the settings put on a nudge. */
+    private static void answers(Context context, Notification.Builder nudge, boolean stop) {
+        nudge.addAction(action(context, Answers.ack(context), NudgeReceiver.MOVED));
+        if (Answers.onNotification(context, Answers.SNOOZE)) {
+            nudge.addAction(action(context, context.getString(R.string.snooze), NudgeReceiver.SNOOZE));
+        }
+        if (stop && Answers.onNotification(context, Answers.STOP)) {
+            nudge.addAction(action(context, context.getString(R.string.stop), NudgeReceiver.STOP));
+        }
     }
 
     private static void showRunning(Context context) {
@@ -289,13 +333,13 @@ final class Nudges {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(MainActivity.open(context))
-                .addAction(action(context, R.string.moved, NudgeReceiver.MOVED))
-                .addAction(action(context, R.string.stop, NudgeReceiver.STOP))
+                .addAction(action(context, Answers.ack(context), NudgeReceiver.MOVED))
+                .addAction(action(context, context.getString(R.string.stop), NudgeReceiver.STOP))
                 .build());
     }
 
-    private static Notification.Action action(Context context, int label, String action) {
-        return new Notification.Action.Builder(null, context.getString(label), broadcast(context, action)).build();
+    private static Notification.Action action(Context context, String label, String action) {
+        return new Notification.Action.Builder(null, label, broadcast(context, action)).build();
     }
 
     private static PendingIntent alarm(Context context) {

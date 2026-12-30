@@ -60,6 +60,7 @@ final class ScorePage {
                     day.optInt(String.valueOf(level)), level == 1 ? R.color.amber : R.color.red);
         }
         row(rows, activity.getString(R.string.score_potato), potatoes, R.color.potato);
+        row(rows, activity.getString(R.string.score_snoozed), day.optInt(Score.SNOOZED), R.color.blue_light);
         hint(rows, R.string.score_hint);
 
         rows = group(R.string.score_days);

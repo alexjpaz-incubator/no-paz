@@ -87,6 +87,13 @@ final class RoutineDialog {
         wide.setMargins(Math.round(20 * density), 0, Math.round(20 * density), 0);
         form.addView(name, wide);
 
+        TextInputEditText ack = new TextInputEditText(activity);
+        ack.setId(R.id.routine_ack);
+        ack.setHint(R.string.routine_ack);
+        ack.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        ack.setText(routine.optString("ack"));
+        form.addView(ack, wide);
+
         TextView every = row(activity, form, R.id.routine_every, R.string.routine_every);
         every.setText(activity.getString(R.string.routine_min, routine.optInt("minutes")));
         ((View) every.getParent()).setOnClickListener(view -> {
@@ -175,6 +182,7 @@ final class RoutineDialog {
                 .setPositiveButton(R.string.save, (view, which) -> {
                     String named = String.valueOf(name.getText()).trim();
                     put(routine, "name", named.isEmpty() ? activity.getString(R.string.routine_unnamed) : named);
+                    put(routine, "ack", String.valueOf(ack.getText()).trim());
                     put(routine, "at", auto.isChecked() ? lastAt[0] : -1);
                     JSONArray chosen = new JSONArray();
                     for (int day = 0; day < 7; day++) {
