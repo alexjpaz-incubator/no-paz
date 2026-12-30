@@ -970,4 +970,180 @@ public class NoPazTest {
         assertEquals("0 good · 2 bad · \uD83E\uDD54 × 2", score(screen, yesterday));
         picture(screen, "score-days");
     }
+
+    private String[] buttons(int id) {
+        Notification.Action[] actions = shown(id).actions;
+        String[] titles = new String[actions.length];
+        for (int i = 0; i < actions.length; i++) {
+            titles[i] = String.valueOf(actions[i].title);
+        }
+        return titles;
+    }
+
+    @Test
+    public void aRoutineHasItsOwnWordsForTheButton() throws Exception {
+        MainActivity screen = screen();
+        Nudges.start(app);
+        screen.draw();
+        assertEquals("I moved", String.valueOf(screen.find(R.id.moved).getContentDescription()));
+        Routines.start(app, 0); // Morning wakeup
+        screen.draw();
+        assertEquals("I\u2019m awake", String.valueOf(screen.find(R.id.moved).getContentDescription()));
+        at(Nudges.next(app));
+        send(NudgeReceiver.NUDGE);
+        assertEquals("[I\u2019m awake, Snooze, Stop]", java.util.Arrays.toString(buttons(Nudges.NUDGE)));
+        assertEquals("I\u2019m awake", buttons(Nudges.RUNNING)[0]);
+
+        Store.save(app, Store.config(app).put("ack", "Done").put("buttons", new JSONObject().put("stop", false)));
+        Nudges.start(app); // by hand: no routine
+        at(Nudges.next(app));
+        send(NudgeReceiver.NUDGE);
+        assertEquals("[Done, Snooze]", java.util.Arrays.toString(buttons(Nudges.NUDGE)));
+    }
+
+    @Test
+    public void aSnoozeKeepsANudgeQuietForAWhile() throws Exception {
+        set(5, 0);
+        MainActivity screen = screen();
+        long nudge = nudged();
+        ringNow(nudge);
+        assertNotNull(shadowOf(app).getNextStartedService());
+
+        send(NudgeReceiver.SNOOZE);
+        assertEquals(RingService.class.getName(), shadowOf(app).getNextStoppedService().getComponent().getClassName());
+        assertTrue("it still waits for its answer", Nudges.waiting(app));
+        assertTrue(Nudges.snoozed(app));
+        assertEquals("a minute, until set otherwise", nudge + 45_000 + 60_000, alarm());
+        assertEquals("1", score(screen, "Snoozed"));
+        assertEquals("Snooze again", String.valueOf(screen.find(R.id.snooze).getContentDescription()));
+
+        at(nudge + 105_000);
+        send(NudgeReceiver.RING);
+        assertNotNull("it goes on", shadowOf(app).getNextStartedService());
+        assertFalse(Nudges.snoozed(app));
+
+        send(NudgeReceiver.MOVED);
+        assertEquals("snoozing doesn't make it good", "1", score(screen, "Moved at step 1, after 45 seconds"));
+        assertEquals("0", text(screen, R.id.good));
+        assertEquals("1", text(screen, R.id.bad));
+        assertEquals(View.GONE, screen.find(R.id.snooze).getVisibility());
+    }
+
+    @Test
+    public void aSnoozedNudgeWithoutStepsComesAgain() throws Exception {
+        set(5, 0);
+        Store.save(app, Store.config(app).put("steps", new JSONArray()).put("snooze", 30));
+        long nudge = nudged();
+        assertTrue(Nudges.waiting(app));
+        send(NudgeReceiver.SNOOZE);
+        assertNull(shown(Nudges.NUDGE));
+        assertEquals(nudge + 30_000, alarm());
+        at(nudge + 30_000);
+        send(NudgeReceiver.RING);
+        assertNotNull(shown(Nudges.NUDGE));
+        assertNull(shadowOf(app).getNextStartedService());
+    }
+
+    private void touch(View view, int action, float x, long time) {
+        android.view.MotionEvent event = android.view.MotionEvent.obtain(0, time, action, x, view.getHeight() / 2f, 0);
+        view.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    @Test
+    public void gesturesAnswerInPlaceOfATap() throws Exception {
+        set(5, 0);
+        Store.save(app, Store.config(app).put("gestures",
+                new JSONObject().put("ack", "slide").put("snooze", "taps").put("stop", "hold")));
+        MainActivity screen = screen();
+        nudged();
+        screen.draw();
+        shadowOf(Looper.getMainLooper()).idle();
+        AnswerButton moved = screen.find(R.id.moved);
+        AnswerButton snooze = screen.find(R.id.snooze);
+        AnswerButton stop = screen.find(R.id.stop);
+        assertEquals("I moved Slide to the right.", String.valueOf(moved.getContentDescription()));
+        picture(screen, "answers");
+
+        touch(moved, android.view.MotionEvent.ACTION_DOWN, 20, 0);
+        touch(moved, android.view.MotionEvent.ACTION_UP, 20, 50);
+        assertEquals("a tap isn't a slide", 0, Nudges.today(app, "moved"));
+        touch(moved, android.view.MotionEvent.ACTION_DOWN, 20, 100);
+        touch(moved, android.view.MotionEvent.ACTION_MOVE, moved.getWidth() / 2f, 150);
+        assertEquals("half way", 0.5, moved.progress(), 0.2);
+        touch(moved, android.view.MotionEvent.ACTION_UP, moved.getWidth() / 2f, 200);
+        assertEquals("let go half way", 0, Nudges.today(app, "moved"));
+
+        touch(snooze, android.view.MotionEvent.ACTION_DOWN, 20, 300);
+        touch(snooze, android.view.MotionEvent.ACTION_UP, 20, 350);
+        touch(snooze, android.view.MotionEvent.ACTION_DOWN, 20, 400);
+        touch(snooze, android.view.MotionEvent.ACTION_UP, 20, 450);
+        assertFalse("two taps of three", Nudges.snoozed(app));
+        touch(snooze, android.view.MotionEvent.ACTION_DOWN, 20, 500);
+        touch(snooze, android.view.MotionEvent.ACTION_UP, 20, 550);
+        assertTrue(Nudges.snoozed(app));
+
+        touch(moved, android.view.MotionEvent.ACTION_DOWN, 20, 600);
+        touch(moved, android.view.MotionEvent.ACTION_MOVE, moved.getWidth() - 10, 700);
+        touch(moved, android.view.MotionEvent.ACTION_UP, moved.getWidth() - 10, 750);
+        assertEquals(1, Nudges.today(app, "moved"));
+        assertFalse(Nudges.waiting(app));
+
+        touch(stop, android.view.MotionEvent.ACTION_DOWN, 20, 800);
+        touch(stop, android.view.MotionEvent.ACTION_UP, 20, 1_000);
+        assertTrue("let go too soon", Nudges.running(app));
+        touch(stop, android.view.MotionEvent.ACTION_DOWN, 20, 2_000);
+        touch(stop, android.view.MotionEvent.ACTION_UP, 20, 3_100);
+        assertFalse(Nudges.running(app));
+    }
+
+    @Test
+    public void theVolumeButtonsAnswerANudge() throws Exception {
+        set(5, 0);
+        MainActivity screen = screen();
+        android.view.KeyEvent down = new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_DOWN);
+        android.view.KeyEvent up = new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_UP);
+        Nudges.start(app);
+        assertFalse("nothing waits: the volume is the volume", screen.onKeyDown(android.view.KeyEvent.KEYCODE_VOLUME_UP, up));
+        nudged();
+        assertTrue(screen.onKeyDown(android.view.KeyEvent.KEYCODE_VOLUME_DOWN, down));
+        assertTrue(Nudges.snoozed(app));
+        assertTrue(screen.onKeyDown(android.view.KeyEvent.KEYCODE_VOLUME_UP, up));
+        assertFalse(Nudges.waiting(app));
+        assertEquals(1, Nudges.today(app, "moved"));
+
+        Store.save(app, Store.config(app).put("keys", new JSONObject().put("up", "none").put("down", "stop")));
+        nudged();
+        assertFalse(screen.onKeyDown(android.view.KeyEvent.KEYCODE_VOLUME_UP, up));
+        assertTrue(screen.onKeyDown(android.view.KeyEvent.KEYCODE_VOLUME_DOWN, down));
+        assertFalse(Nudges.running(app));
+    }
+
+    @Test
+    public void theSettingsChangeHowANudgeIsAnswered() throws Exception {
+        MainActivity screen = screen();
+        assertEquals("I moved", text(setting(screen, "The button says"), R.id.value));
+        assertEquals("Tap", text(setting(screen, "To acknowledge"), R.id.value));
+        setting(screen, "To acknowledge").performClick();
+        pick(1);
+        assertEquals("Slide to the right", text(setting(screen, "To acknowledge"), R.id.value));
+        assertEquals("slide", Answers.gesture(app, "ack"));
+        assertEquals("tap", Answers.gesture(app, "stop"));
+        assertEquals("Snooze", text(setting(screen, "Volume down"), R.id.value));
+        setting(screen, "Volume down").performClick();
+        pick(3);
+        assertEquals("Nothing", text(setting(screen, "Volume down"), R.id.value));
+        assertEquals("1 minute", text(setting(screen, "Snooze for"), R.id.value));
+        setting(screen, "Snooze for").performClick();
+        pick(0);
+        assertEquals(10, Answers.snooze(app));
+        ((CompoundButton) setting(screen, "Stop on the notification")).setChecked(false);
+        assertFalse(Answers.onNotification(app, "stop"));
+        assertTrue(Answers.onNotification(app, "snooze"));
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(MainActivity.SETTINGS, false);
+        shadowOf(Looper.getMainLooper()).idle();
+        ((androidx.core.widget.NestedScrollView) screen.find(R.id.settings).getParent().getParent())
+                .scrollTo(0, ((View) setting(screen, "The button says").getParent().getParent()).getTop());
+        picture(screen, "answer-settings");
+    }
 }

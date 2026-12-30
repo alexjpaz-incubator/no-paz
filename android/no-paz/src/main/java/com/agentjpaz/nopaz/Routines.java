@@ -31,7 +31,7 @@ final class Routines {
         }
         try {
             return new JSONArray()
-                    .put(routine("Morning wakeup", 5, 1).put("steps", new JSONArray()
+                    .put(routine("Morning wakeup", 5, 1).put("ack", "I\u2019m awake").put("steps", new JSONArray()
                             .put(Store.step(30, "erratic", false)).put(Store.step(120, "erratic", true))))
                     .put(routine("Gym", 3, 2).put("steps", new JSONArray().put(Store.step(60, "strong", false))))
                     .put(routine("Leisure", 20, 4).put("steps", new JSONArray()

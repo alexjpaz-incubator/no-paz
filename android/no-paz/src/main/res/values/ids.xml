@@ -5,6 +5,8 @@
     <item name="reset" type="id" />
     <item name="loudness" type="id" />
     <item name="words" type="id" />
+    <item name="ack" type="id" />
+    <item name="routine_ack" type="id" />
     <item name="routine_list" type="id" />
     <item name="routine_add" type="id" />
     <item name="routine_name" type="id" />

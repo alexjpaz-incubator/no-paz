@@ -132,6 +132,35 @@ final class SettingsPage {
         });
         drawn.add(() -> set(ring, activity.getString(RingService.on ? R.string.ring_stop : R.string.ring_now)));
 
+        group(R.string.group_answers);
+        hint(R.string.answers_hint);
+        row(R.string.ack_says, () -> Answers.ack(activity), this::ackWords);
+        row(R.string.snooze_for, () -> activity.seconds(Answers.snooze(activity)),
+                () -> activity.choose(R.string.snooze_for, "snooze", Answers.SNOOZES, Answers.snooze(activity)));
+        int[] hows = {R.string.how_ack, R.string.how_snooze, R.string.how_stop};
+        for (int i = 0; i < Answers.ALL.length; i++) {
+            String answer = Answers.ALL[i];
+            int title = hows[i];
+            row(title, () -> gestures()[indexOf(Answers.GESTURES, Answers.gesture(activity, answer))],
+                    () -> activity.choose(title, gestures(), indexOf(Answers.GESTURES, Answers.gesture(activity, answer)),
+                            which -> within("gestures", answer, Answers.GESTURES[which])));
+        }
+        for (boolean up : new boolean[] {true, false}) {
+            int title = up ? R.string.key_up : R.string.key_down;
+            row(title, () -> Answers.label(activity, Answers.key(activity, up)), () -> {
+                String[] names = new String[Answers.KEYS.length];
+                for (int i = 0; i < names.length; i++) {
+                    names[i] = Answers.label(activity, Answers.KEYS[i]);
+                }
+                activity.choose(title, names, indexOf(Answers.KEYS, Answers.key(activity, up)),
+                        which -> within("keys", up ? "up" : "down", Answers.KEYS[which]));
+            });
+        }
+        toggle(R.string.button_snooze, checked -> within("buttons", Answers.SNOOZE, checked),
+                () -> Answers.onNotification(activity, Answers.SNOOZE));
+        toggle(R.string.button_stop, checked -> within("buttons", Answers.STOP, checked),
+                () -> Answers.onNotification(activity, Answers.STOP));
+
         group(R.string.group_app);
         row(R.string.update_now, () -> update != 0 ? activity.getString(update)
                 : activity.getString(R.string.version, BuildConfig.VERSION_NAME), this::update);
@@ -342,12 +371,51 @@ final class SettingsPage {
     }
 
     private void toggle(int label, String key, Supplier<Boolean> value) {
+        toggle(label, checked -> activity.change(key, checked), value);
+    }
+
+    /** Changes one thing in a group of the settings, such as the gesture of one answer. */
+    private void within(String group, String key, Object value) {
+        JSONObject all = Store.config(activity).optJSONObject(group);
+        try {
+            activity.change(group, (all == null ? new JSONObject() : all).put(key, value));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private String[] gestures() {
+        return activity.getResources().getStringArray(R.array.gestures);
+    }
+
+    /** What the acknowledging button says, when the routine doesn't say. */
+    private void ackWords() {
+        TextInputEditText edit = new TextInputEditText(activity);
+        edit.setId(R.id.ack);
+        edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        edit.setHint(R.string.moved);
+        edit.setText(Store.config(activity).optString("ack"));
+        FrameLayout frame = new FrameLayout(activity);
+        int padding = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+        frame.setPadding(padding, 0, padding, 0);
+        frame.addView(edit);
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.ack_says)
+                .setMessage(R.string.ack_says_hint)
+                .setView(frame)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save, (dialog, which) ->
+                        activity.change("ack", String.valueOf(edit.getText()).trim()))
+                .show();
+    }
+
+    private void toggle(int label, java.util.function.Consumer<Boolean> change, Supplier<Boolean> value) {
         MaterialSwitch toggle = (MaterialSwitch) activity.getLayoutInflater().inflate(R.layout.row_switch, rows, false);
         toggle.setText(label);
         toggle.setTag(activity.getString(label));
         toggle.setOnCheckedChangeListener((view, checked) -> {
             if (checked != value.get()) {
-                activity.change(key, checked);
+                change.accept(checked);
             }
         });
         drawn.add(() -> {

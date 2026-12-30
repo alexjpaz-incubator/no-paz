@@ -183,33 +183,44 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:paddingHorizontal="16dp">
 
-                        <Button
+                        <!-- The answers. How each is pressed is in the settings: AnswerButton.java. -->
+                        <com.agentjpaz.nopaz.AnswerButton
                             android:id="@+id/moved"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="56dp"
-                            android:layout_marginHorizontal="4dp"
-                            android:layout_weight="1"
-                            android:text="@string/moved" />
+                            android:layout_marginHorizontal="4dp" />
 
-                        <Button
-                            android:id="@+id/stop"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="0dp"
-                            android:layout_height="56dp"
-                            android:layout_marginHorizontal="4dp"
-                            android:layout_weight="1"
-                            android:text="@string/stop" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
 
-                        <Button
-                            android:id="@+id/start"
-                            android:layout_width="0dp"
-                            android:layout_height="56dp"
-                            android:layout_marginHorizontal="4dp"
-                            android:layout_weight="1"
-                            android:text="@string/tap_start" />
+                            <com.agentjpaz.nopaz.AnswerButton
+                                android:id="@+id/snooze"
+                                android:layout_width="0dp"
+                                android:layout_height="56dp"
+                                android:layout_marginHorizontal="4dp"
+                                android:layout_weight="1" />
+
+                            <com.agentjpaz.nopaz.AnswerButton
+                                android:id="@+id/stop"
+                                android:layout_width="0dp"
+                                android:layout_height="56dp"
+                                android:layout_marginHorizontal="4dp"
+                                android:layout_weight="1" />
+
+                            <Button
+                                android:id="@+id/start"
+                                android:layout_width="0dp"
+                                android:layout_height="56dp"
+                                android:layout_marginHorizontal="4dp"
+                                android:layout_weight="1"
+                                android:text="@string/tap_start" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <TextView
