@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Ignores a nudge on a running emulator whose screen is off, and checks that the phone rings, that a volume button
-# snoozes it, and that it stops on "I moved".
+# Ignores a nudge on a running emulator whose screen is off, and checks that the phone rings, that a snooze quiets it
+# for a while, and that it stops on "I moved".
 # Needs an emulator that allows `adb root`, and the debug build.
 set -euo pipefail
 
@@ -65,9 +65,9 @@ wait_for "it has the sound, so music pauses" 5 yes "pack: $app.*GAIN_TRANSIENT" 
 wait_for "the sound plays, as an alarm" 5 yes "state:started.*USAGE_ALARM" audio
 wait_for "the notification asks again" 5 yes "Still sitting" notification --noredact
 
-# Volume down snoozes, with the screen still off: ten seconds here.
-adb shell input keyevent KEYCODE_VOLUME_DOWN
-wait_for "volume down snoozes it" 8 no "isForeground=true" activity services "$app"
+# A snooze, as from the notification's button: ten seconds here.
+adb shell am broadcast -n "$receiver" -a com.agentjpaz.nopaz.SNOOZE
+wait_for "a snooze quiets it" 8 no "isForeground=true" activity services "$app"
 wait_for "it goes on after the snooze" 30 yes "isForeground=true" activity services "$app"
 
 adb shell am broadcast -n "$receiver" -a com.agentjpaz.nopaz.MOVED

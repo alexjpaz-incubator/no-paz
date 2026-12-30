@@ -23,8 +23,8 @@ between, **Keep moving**, **Timers**, **Score** and **Settings**, and a drawer t
 
 - **Three answers to a nudge** (`Answers`): acknowledge it, snooze it for a while, or stop. The acknowledging button
   says "I moved", or what the running routine calls it ("I'm awake"). On the screen each answer has a gesture of your
-  choice (`AnswerButton`): a tap, a slide, a hold or three taps. The volume buttons answer too, while the app is open
-  and while the phone insists (`RingService` holds a media session for that). The settings say which buttons the
+  choice (`AnswerButton`): a tap, a slide, a hold or three taps. The volume buttons answer too, while the app is open.
+  The settings say which buttons the
   notification has.
 - **A score** (`Score`): each day's good and bad. Moving before a nudge or right at it is good; moving only once a
   step of "If I don't move" had begun is bad, counted by step; a nudge that gets no move at all, or is stopped, is a
