@@ -1220,4 +1220,35 @@ public class NoPazTest {
         pick(1);
         assertTrue(Timers.own(app));
     }
+
+    @Test
+    public void aRunningTimerCanHaveFiveMinutesMore() throws Exception {
+        long now = Nudges.clock.millis();
+        int id = Timers.begin(app, "Eat", 600);
+        assertEquals("[+5 min, Stop]", java.util.Arrays.toString(buttons(Timers.RUNNING + id)));
+        timer(NudgeReceiver.TIMER_MORE, id);
+        assertEquals(now + 900_000, alarm());
+        assertEquals(now + 900_000, shown(Timers.RUNNING + id).when);
+        at(now + 600_000);
+        timer(NudgeReceiver.TIMER_DONE, id);
+        assertNull("an old alarm doesn't end it early", shown(Timers.DONE + id));
+        at(now + 900_000);
+        timer(NudgeReceiver.TIMER_DONE, id);
+        assertNotNull(shown(Timers.DONE + id));
+        timer(NudgeReceiver.TIMER_MORE, id);
+        assertTrue("done is done", Timers.all(app).optJSONObject(0).optBoolean("done"));
+    }
+
+    @Test
+    public void theTileStartsAndStopsTheFirstTimer() throws Exception {
+        long now = Nudges.clock.millis();
+        Timers.toggleFirst(app);
+        assertEquals("Nap", Timers.all(app).optJSONObject(0).optString("label"));
+        assertEquals(now + 1_200_000, alarm());
+        assertNotNull(Timers.running(app, "Nap"));
+        Timers.toggleFirst(app);
+        assertEquals(0, Timers.all(app).length());
+        assertNull(shown(Timers.RUNNING));
+        Robolectric.buildService(TimerTile.class).create().get().onStartListening(); // without a tile, nothing breaks
+    }
 }

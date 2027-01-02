@@ -201,6 +201,12 @@
     <string name="chip_off">Not allowed</string>
     <string name="chip_never">Needs Android 16</string>
     <string name="chip_no_setting">This phone has no setting for it.</string>
+    <string name="timer_more">+5 min</string>
+    <string name="tile">No Paz timer</string>
+    <string name="tile_stop">Running. Tap to stop</string>
+    <string name="add_tile">Add the timer tile to Quick Settings</string>
+    <string name="tile_added">The tile is in Quick Settings. It starts your first timer.</string>
+    <string name="tile_by_hand">Swipe down twice, tap the pencil, and drag \"No Paz timer\" up.</string>
     <string name="group_app">App</string>
     <string name="update_now">Update now</string>
     <string name="update_looking">Looking for a newer version…</string>

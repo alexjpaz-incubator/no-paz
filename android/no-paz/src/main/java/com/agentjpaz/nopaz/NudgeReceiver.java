@@ -12,6 +12,7 @@ public final class NudgeReceiver extends BroadcastReceiver {
     static final String SNOOZE = "com.agentjpaz.nopaz.SNOOZE";
     static final String STOP = "com.agentjpaz.nopaz.STOP";
     static final String TIMER_DONE = "com.agentjpaz.nopaz.TIMER_DONE";
+    static final String TIMER_MORE = "com.agentjpaz.nopaz.TIMER_MORE";
     static final String TIMER_STOP = "com.agentjpaz.nopaz.TIMER_STOP";
     static final String ROUTINE = "com.agentjpaz.nopaz.ROUTINE";
 
@@ -25,6 +26,7 @@ public final class NudgeReceiver extends BroadcastReceiver {
             case SNOOZE -> Nudges.snooze(context);
             case STOP -> Nudges.stop(context);
             case TIMER_DONE -> Timers.done(context, Timers.id(intent));
+            case TIMER_MORE -> Timers.more(context, Timers.id(intent), Timers.MORE);
             case TIMER_STOP -> Timers.stop(context, Timers.id(intent));
             case ROUTINE -> Routines.due(context);
             default -> {

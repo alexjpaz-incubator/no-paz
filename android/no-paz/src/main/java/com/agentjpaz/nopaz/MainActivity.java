@@ -467,10 +467,33 @@ public final class MainActivity extends AppCompatActivity {
                 int seconds = Store.ring(this);
                 say(seconds > 0 ? getString(R.string.test_sent, seconds(seconds)) : getString(R.string.test_sent_silent));
             });
+        } else if (item.getItemId() == R.id.tile) {
+            addTile();
         } else {
             getSystemService(AppWidgetManager.class).requestPinAppWidget(PazWidget.name(this), null, null);
         }
         return false; // not a page, so it isn't checked
+    }
+
+    /** Asks Android to put the timer tile in Quick Settings. Before Android 13 only the person can, so it says how. */
+    private void addTile() {
+        if (android.os.Build.VERSION.SDK_INT < 33) {
+            say(getString(R.string.tile_by_hand));
+            return;
+        }
+        try {
+            getSystemService(android.app.StatusBarManager.class).requestAddTileService(
+                    new android.content.ComponentName(this, TimerTile.class), getString(R.string.tile),
+                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_timer), getMainExecutor(),
+                    result -> {
+                        if (result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED
+                                || result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
+                            say(getString(R.string.tile_added));
+                        }
+                    });
+        } catch (RuntimeException e) {
+            say(getString(R.string.tile_by_hand));
+        }
     }
 
     /** One of a few values for a setting, in a dialog. */

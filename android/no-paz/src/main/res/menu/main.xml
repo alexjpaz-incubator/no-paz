@@ -22,6 +22,9 @@
             android:id="@+id/test"
             android:title="@string/test_nudge" />
         <item
+            android:id="@+id/tile"
+            android:title="@string/add_tile" />
+        <item
             android:id="@+id/pin"
             android:title="@string/add_widget" />
     </group>
