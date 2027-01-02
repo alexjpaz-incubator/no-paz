@@ -29,6 +29,7 @@ final class Timers {
     static final int RUNNING = 100;
     static final int DONE = 200;
     static final int MOST = 20;
+    static final int MORE = 300; // seconds, for "+5 min"
     /** Where timers run: here if the chip shows, always here, or always in the clock app. */
     static final String[] WHERE = {"auto", "own", "clock"};
 
@@ -80,6 +81,50 @@ final class Timers {
 
     private static void save(Context context, JSONArray timers) {
         Store.prefs(context).edit().putString("timers", timers.toString()).apply();
+        TimerTile.refresh(context);
+    }
+
+    /** The timer of that name that runs and isn't done yet, or null. */
+    static JSONObject running(Context context, String label) {
+        JSONArray timers = all(context);
+        for (int i = 0; i < timers.length(); i++) {
+            JSONObject timer = timers.optJSONObject(i);
+            if (label.equals(timer.optString("label")) && !timer.optBoolean("done")) {
+                return timer;
+            }
+        }
+        return null;
+    }
+
+    /** The Quick Settings tile: starts the first timer of the list here in the app, or stops it if it runs. */
+    static synchronized void toggleFirst(Context context) {
+        JSONObject first = Store.presets(context).optJSONObject(0);
+        if (first == null) {
+            return;
+        }
+        JSONObject running = running(context, first.optString("label"));
+        if (running != null) {
+            stop(context, running.optInt("id"));
+        } else {
+            begin(context, first.optString("label"), first.optInt("seconds"));
+        }
+    }
+
+    /** Gives a running timer more time. */
+    static synchronized void more(Context context, int id, int seconds) {
+        JSONArray timers = all(context);
+        JSONObject timer = find(timers, id);
+        if (timer == null || timer.optBoolean("done")) {
+            return;
+        }
+        long ends = Math.max(timer.optLong("ends"), Nudges.clock.millis()) + seconds * 1000L;
+        try {
+            timer.put("ends", ends);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        save(context, timers);
+        arm(context, id, timer.optString("label"), ends);
     }
 
     private static JSONObject find(JSONArray timers, int id) {
@@ -215,6 +260,8 @@ final class Timers {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(MainActivity.open(context))
                 .addExtras(promoted)
+                .addAction(new Notification.Action.Builder(null, context.getString(R.string.timer_more),
+                        broadcast(context, NudgeReceiver.TIMER_MORE, id)).build())
                 .addAction(new Notification.Action.Builder(null, context.getString(R.string.stop),
                         broadcast(context, NudgeReceiver.TIMER_STOP, id)).build())
                 .build();

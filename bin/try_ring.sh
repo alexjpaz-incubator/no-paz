@@ -92,5 +92,13 @@ if adb shell dumpsys notification --noredact | grep -q "PROMOTED_ONGOING"; then
 else
   echo "note: this Android doesn't promote the countdown (can post promoted: $(adb shell cmd notification help 2>/dev/null | grep -c promot || true))"
 fi
+# The Quick Settings tile stops that timer, which is the first of the list, and starts it again.
+tile=$app/com.agentjpaz.nopaz.TimerTile
+adb shell cmd statusbar add-tile "$tile"
+sleep 3
+adb shell cmd statusbar click-tile "$tile"
+wait_for "the tile stops the first timer" 10 no "android.title=.*Nap" notification --noredact
+adb shell cmd statusbar click-tile "$tile"
+wait_for "the tile starts it" 10 yes "android.title=.*Nap" notification --noredact
 if adb logcat -d | grep -A 20 "FATAL EXCEPTION"; then exit 1; fi
 echo "All good on Android $(adb shell getprop ro.build.version.release)"
