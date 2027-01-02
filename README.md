@@ -21,6 +21,10 @@ Say it like "no pause". It nudges you to move every 5 to 15 minutes, and starts 
 between, **Keep moving**, **Timers**, **Score** and **Settings**, and a drawer that lists them (`MainActivity`,
 `TimerSheet`, `ScorePage`, `SettingsPage`). It reads `defaults.json` and `icons.json` from `public/`, and adds:
 
+- **Its own timers** (`Timers`): a tap on a timer starts it in the app, with the countdown in a notification that asks
+  Android to keep it in view. From Android 16 that is a chip at the top of the screen (a Live Update). When it is done
+  it rings until stopped. Where the chip can't show, the tap starts the timer in the phone's clock app instead; a
+  setting chooses.
 - **Three answers to a nudge** (`Answers`): acknowledge it, snooze it for a while, or stop. The acknowledging button
   says "I moved", or what the running routine calls it ("I'm awake"). On the screen each answer has a gesture of your
   choice (`AnswerButton`): a tap, a slide, a hold or three taps. The volume buttons answer too, while the app is open.

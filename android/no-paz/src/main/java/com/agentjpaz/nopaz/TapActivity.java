@@ -29,7 +29,7 @@ public final class TapActivity extends Activity {
         if (TIMER.equals(getIntent().getAction())) {
             JSONObject preset = Store.presets(this).optJSONObject(getIntent().getIntExtra("index", -1));
             if (preset != null) {
-                ClockApp.start(this, preset.optString("label"), preset.optInt("seconds"));
+                Timers.start(this, preset.optString("label"), preset.optInt("seconds"));
             }
         } else if (Nudges.running(this)) {
             Nudges.stop(this);

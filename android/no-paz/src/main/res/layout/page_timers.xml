@@ -46,6 +46,25 @@
                 android:textAppearance="?textAppearanceBodyMedium"
                 android:textColor="?colorOnSurfaceVariant" />
 
+            <!-- The app's own timers that run. MainActivity.drawRunning fills it in. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/running_card"
+                style="@style/Widget.Material3.CardView.Filled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="?colorSurfaceContainer"
+                app:cardCornerRadius="20dp">
+
+                <LinearLayout
+                    android:id="@+id/running"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingVertical="8dp" />
+            </com.google.android.material.card.MaterialCardView>
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/presets"
                 android:layout_width="match_parent"

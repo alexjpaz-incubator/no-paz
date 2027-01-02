@@ -58,28 +58,57 @@ public final class RingService extends Service {
     private long nudged;
     private long end; // how long the last step goes on
 
+    static volatile boolean timer; // true while it rings for a timer that is done, not for a nudge
+
     static void start(Context context) {
         context.startForegroundService(new Intent(context, RingService.class));
     }
 
+    /** Ends the ringing for a nudge. A timer that rings goes on. */
     static void stop(Context context) {
-        context.stopService(new Intent(context, RingService.class));
+        if (!timer) {
+            context.stopService(new Intent(context, RingService.class));
+        }
+    }
+
+    /** Rings for a timer that is done: the sound of the settings and a strong vibration, at once. */
+    static void startTimer(Context context, int id) {
+        context.startForegroundService(new Intent(context, RingService.class).putExtra("timer", id));
+    }
+
+    static void stopTimer(Context context) {
+        if (timer) {
+            context.stopService(new Intent(context, RingService.class));
+        }
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int id) {
-        startForeground(Nudges.RINGING, Nudges.ringing(this));
+        int done = intent == null ? -1 : intent.getIntExtra("timer", -1);
         if (awake != null) {
-            return START_NOT_STICKY; // it is at it already
+            // It is at it already, and goes on as it was. Android still wants to be shown something.
+            if (done >= 0 && timer) {
+                startForeground(Timers.DONE + done, Timers.done(this, done, label(done)));
+            } else {
+                startForeground(Nudges.RINGING, Nudges.ringing(this));
+            }
+            return START_NOT_STICKY;
         }
-        steps = Store.steps(this);
+        if (done >= 0) {
+            startForeground(Timers.DONE + done, Timers.done(this, done, label(done)));
+            timer = true;
+            steps = new JSONArray().put(Store.step(0, "strong", true));
+        } else {
+            startForeground(Nudges.RINGING, Nudges.ringing(this));
+            steps = Store.steps(this);
+        }
         if (steps.length() == 0) {
             stopSelf();
             return START_NOT_STICKY;
         }
-        trial = Store.prefs(this).getBoolean("trial", false);
+        trial = !timer && Store.prefs(this).getBoolean("trial", false);
         long now = Nudges.clock.millis();
-        nudged = Store.prefs(this).getLong("nudged", now);
+        nudged = timer ? now : Store.prefs(this).getLong("nudged", now);
         end = trial ? TRIAL : lasts(this);
         awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "no-paz:ring");
         awake.acquire(Math.max(0, starts(steps.length() - 1) - now) + end + 5_000);
@@ -90,6 +119,16 @@ public final class RingService extends Service {
         }
         begin(step);
         return START_NOT_STICKY;
+    }
+
+    private String label(int id) {
+        JSONArray timers = Timers.all(this);
+        for (int i = 0; i < timers.length(); i++) {
+            if (timers.optJSONObject(i).optInt("id", -1) == id) {
+                return timers.optJSONObject(i).optString("label");
+            }
+        }
+        return "";
     }
 
     /** When a step begins. A trial has a few seconds of each. */
@@ -237,6 +276,7 @@ public final class RingService extends Service {
     @Override
     public void onDestroy() {
         on = false;
+        timer = false;
         handler.removeCallbacksAndMessages(null);
         silence();
         getSystemService(Vibrator.class).cancel();

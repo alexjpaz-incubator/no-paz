@@ -179,6 +179,28 @@
     <string name="button_stop">Stop on the notification</string>
     <string name="routine_ack">Its button says (I moved)</string>
     <string name="score_snoozed">Snoozed</string>
+    <string name="timers_hint_own">Tap one to start it. Tap a running one to stop it. Hold one to change it, or hold and drag it to move it.</string>
+    <string name="timer_runs">Timer</string>
+    <string name="timer_done">%s is done</string>
+    <string name="timer_rings">Done</string>
+    <string name="timer_stop">Stop the timer %s</string>
+    <string name="timer_stopped">%s stopped.</string>
+    <string name="timers_full">Too many timers run. Stop one first.</string>
+    <string name="channel_timers">Timers that run</string>
+    <string name="channel_timers_done">Timers that are done</string>
+    <string name="group_timers">Timers</string>
+    <string name="timers_where_hint">No Paz can run the timers itself, with the countdown at the top of the screen where the phone shows it (Android 16). Otherwise a tap starts the timer in the phone\'s clock app.</string>
+    <string name="timers_where">Timers run in</string>
+    <string-array name="timers_where">
+        <item>No Paz, if the countdown shows at the top</item>
+        <item>No Paz, always</item>
+        <item>The phone\'s clock app</item>
+    </string-array>
+    <string name="timers_chip">Countdown at the top</string>
+    <string name="chip_on">Allowed</string>
+    <string name="chip_off">Not allowed</string>
+    <string name="chip_never">Needs Android 16</string>
+    <string name="chip_no_setting">This phone has no setting for it.</string>
     <string name="group_app">App</string>
     <string name="update_now">Update now</string>
     <string name="update_looking">Looking for a newer version…</string>
