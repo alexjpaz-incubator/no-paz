@@ -40,7 +40,7 @@ prefs=$(mktemp)
 cat > "$prefs" << XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-  <string name="config">{&quot;minutes&quot;:5,&quot;hours&quot;:0,&quot;steps&quot;:[{&quot;after&quot;:30,&quot;vibrate&quot;:&quot;strong&quot;,&quot;sound&quot;:true}],&quot;snooze&quot;:10,&quot;presets&quot;:[]}</string>
+  <string name="config">{&quot;minutes&quot;:5,&quot;hours&quot;:0,&quot;steps&quot;:[{&quot;after&quot;:30,&quot;vibrate&quot;:&quot;strong&quot;,&quot;sound&quot;:true}],&quot;snooze&quot;:10,&quot;presets&quot;:[{&quot;label&quot;:&quot;Nap&quot;,&quot;seconds&quot;:1200,&quot;icon&quot;:&quot;bed&quot;,&quot;color&quot;:&quot;#22c58b&quot;}]}</string>
   <int name="minutes" value="5" />
   <long name="next" value="$(($(adb shell date +%s) * 1000 - 1000))" />
 </map>
@@ -81,5 +81,12 @@ adb shell wm dismiss-keyguard
 adb shell am start -W -n "$app/com.agentjpaz.nopaz.MainActivity" > /dev/null
 wait_for "the app opens" 15 yes "ResumedActivity.*$app/" activity activities
 sleep 3
+
+# From Android 16 the app runs its timers itself, and Android keeps the countdown in view (a "Live Update").
+if [ "$(adb shell getprop ro.build.version.sdk)" -ge 36 ]; then
+  adb shell am start -n "$app/com.agentjpaz.nopaz.TapActivity" -a com.agentjpaz.nopaz.TIMER --ei index 0 > /dev/null
+  wait_for "a timer runs in the app" 10 yes "android.title=.*Nap" notification --noredact
+  wait_for "Android keeps its countdown at the top" 10 yes "PROMOTED_ONGOING" notification --noredact
+fi
 if adb logcat -d | grep -A 20 "FATAL EXCEPTION"; then exit 1; fi
 echo "All good on Android $(adb shell getprop ro.build.version.release)"

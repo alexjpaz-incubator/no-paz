@@ -291,6 +291,44 @@ public final class MainActivity extends AppCompatActivity {
         drawTimers();
         settings.draw();
         score.draw();
+        drawRunning();
+    }
+
+    /** The app's own timers that run or ring, above the tiles. A tap stops one. */
+    private void drawRunning() {
+        text(R.id.hint, getString(Timers.own(this) ? R.string.timers_hint_own : R.string.timers_hint));
+        JSONArray timers = Timers.all(this);
+        android.widget.LinearLayout list = find(R.id.running);
+        StringBuilder which = new StringBuilder();
+        for (int i = 0; i < timers.length(); i++) {
+            which.append(timers.optJSONObject(i).optInt("id")).append(',');
+        }
+        if (!which.toString().equals(list.getTag())) {
+            list.setTag(which.toString());
+            list.removeAllViews();
+            for (int i = 0; i < timers.length(); i++) {
+                JSONObject timer = timers.optJSONObject(i);
+                View row = getLayoutInflater().inflate(R.layout.row_setting, list, false);
+                row.<TextView>findViewById(R.id.label).setText(timer.optString("label"));
+                row.setContentDescription(getString(R.string.timer_stop, timer.optString("label")));
+                row.setOnClickListener(view -> {
+                    Timers.stop(this, timer.optInt("id"));
+                    say(getString(R.string.timer_stopped, timer.optString("label")));
+                    draw();
+                });
+                list.addView(row);
+            }
+            find(R.id.running_card).setVisibility(timers.length() == 0 ? View.GONE : View.VISIBLE);
+        }
+        for (int i = 0; i < timers.length() && i < list.getChildCount(); i++) {
+            JSONObject timer = timers.optJSONObject(i);
+            TextView value = list.getChildAt(i).findViewById(R.id.value);
+            String text = timer.optBoolean("done") || timer.optLong("ends") <= Nudges.clock.millis()
+                    ? getString(R.string.timer_rings) : Timers.left(timer.optLong("ends") - Nudges.clock.millis());
+            if (!text.contentEquals(value.getText())) {
+                value.setText(text);
+            }
+        }
     }
 
     /** The timers on the screen, in their order. */
@@ -313,7 +351,10 @@ public final class MainActivity extends AppCompatActivity {
             tile.<TextView>findViewById(R.id.label).setText(label);
             tile.<TextView>findViewById(R.id.length).setText(ClockApp.length(seconds));
             tile.setContentDescription(getString(R.string.start_timer, label, ClockApp.length(seconds)));
-            tile.setOnClickListener(view -> ClockApp.start(MainActivity.this, label, seconds));
+            tile.setOnClickListener(view -> {
+                Timers.start(MainActivity.this, label, seconds);
+                draw();
+            });
         }
 
         @Override

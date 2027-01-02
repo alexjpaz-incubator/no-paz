@@ -11,6 +11,8 @@ public final class NudgeReceiver extends BroadcastReceiver {
     static final String MOVED = "com.agentjpaz.nopaz.MOVED";
     static final String SNOOZE = "com.agentjpaz.nopaz.SNOOZE";
     static final String STOP = "com.agentjpaz.nopaz.STOP";
+    static final String TIMER_DONE = "com.agentjpaz.nopaz.TIMER_DONE";
+    static final String TIMER_STOP = "com.agentjpaz.nopaz.TIMER_STOP";
     static final String ROUTINE = "com.agentjpaz.nopaz.ROUTINE";
 
     @Override
@@ -22,9 +24,12 @@ public final class NudgeReceiver extends BroadcastReceiver {
             case MOVED -> Nudges.moved(context);
             case SNOOZE -> Nudges.snooze(context);
             case STOP -> Nudges.stop(context);
+            case TIMER_DONE -> Timers.done(context, Timers.id(intent));
+            case TIMER_STOP -> Timers.stop(context, Timers.id(intent));
             case ROUTINE -> Routines.due(context);
             default -> {
                 Nudges.restore(context);
+                Timers.restore(context);
                 Routines.arm(context); // a restart drops alarms, and the clock may have changed
             }
         }

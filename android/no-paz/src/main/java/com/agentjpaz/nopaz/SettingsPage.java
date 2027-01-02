@@ -161,6 +161,21 @@ final class SettingsPage {
         toggle(R.string.button_stop, checked -> within("buttons", Answers.STOP, checked),
                 () -> Answers.onNotification(activity, Answers.STOP));
 
+        group(R.string.group_timers);
+        hint(R.string.timers_where_hint);
+        row(R.string.timers_where, () -> wheres()[indexOf(Timers.WHERE, Timers.where(activity))],
+                () -> activity.choose(R.string.timers_where, wheres(), indexOf(Timers.WHERE, Timers.where(activity)),
+                        which -> activity.change("timers", Timers.WHERE[which])));
+        row(R.string.timers_chip, () -> activity.getString(Timers.chip(activity) ? R.string.chip_on
+                : android.os.Build.VERSION.SDK_INT >= 36 ? R.string.chip_off : R.string.chip_never), () -> {
+            try { // where the phone lets an app keep a notification in view
+                activity.startActivity(new Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS")
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName()));
+            } catch (ActivityNotFoundException | SecurityException e) {
+                activity.say(activity.getString(R.string.chip_no_setting));
+            }
+        });
+
         group(R.string.group_app);
         row(R.string.update_now, () -> update != 0 ? activity.getString(update)
                 : activity.getString(R.string.version, BuildConfig.VERSION_NAME), this::update);
@@ -382,6 +397,10 @@ final class SettingsPage {
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private String[] wheres() {
+        return activity.getResources().getStringArray(R.array.timers_where);
     }
 
     private String[] gestures() {

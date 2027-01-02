@@ -1146,4 +1146,78 @@ public class NoPazTest {
                 .scrollTo(0, ((View) setting(screen, "The button says").getParent().getParent()).getTop());
         picture(screen, "answer-settings");
     }
+
+    private void timer(String action, int id) {
+        new NudgeReceiver().onReceive(app, new Intent(action).setData(android.net.Uri.parse("no-paz://timer/" + id)));
+    }
+
+    @Test
+    public void runsItsOwnTimersWithTheCountdownInView() throws Exception {
+        Store.save(app, Store.config(app).put("timers", "own"));
+        MainActivity screen = screen();
+        long now = Nudges.clock.millis();
+        assertEquals(View.GONE, screen.find(R.id.running_card).getVisibility());
+        tile(screen, 0).performClick(); // Nap, 20 minutes
+        assertNull("not the clock app", shadowOf(app).getNextStartedActivity());
+        assertEquals(now + 1_200_000, alarm());
+        Notification running = shown(Timers.RUNNING);
+        assertEquals("Nap", String.valueOf(running.extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertTrue("asks Android to keep it at the top", running.extras.getBoolean("android.requestPromotedOngoing"));
+        assertTrue((running.flags & Notification.FLAG_ONGOING_EVENT) != 0);
+        assertTrue("counts down", running.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)
+                && running.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN));
+        assertEquals(now + 1_200_000, running.when);
+        assertEquals(View.VISIBLE, screen.find(R.id.running_card).getVisibility());
+        ViewGroup list = screen.find(R.id.running);
+        assertEquals("20:00", text(list.getChildAt(0), R.id.value));
+        at(now + 60_000);
+        screen.draw();
+        assertEquals("19:00", text(list.getChildAt(0), R.id.value));
+
+        tile(screen, 1).performClick(); // a second one beside it
+        assertNotNull(shown(Timers.RUNNING + 1));
+        assertEquals(2, list.getChildCount());
+        list.getChildAt(1).performClick();
+        assertNull("a tap stops it", shown(Timers.RUNNING + 1));
+        assertEquals(1, Timers.all(app).length());
+
+        at(now + 1_200_000);
+        timer(NudgeReceiver.TIMER_DONE, 0);
+        assertNull(shown(Timers.RUNNING));
+        assertEquals("Nap is done", String.valueOf(shown(Timers.DONE).extras.getCharSequence(Notification.EXTRA_TITLE)));
+        Intent ring = shadowOf(app).getNextStartedService();
+        assertEquals(RingService.class.getName(), ring.getComponent().getClassName());
+        assertEquals(0, ring.getIntExtra("timer", -1));
+        screen.draw();
+        assertEquals("Done", text(list.getChildAt(0), R.id.value));
+        screen.<ViewPager2>find(R.id.pager).setCurrentItem(1, false);
+        picture(screen, "timer-done");
+
+        timer(NudgeReceiver.TIMER_STOP, 0);
+        assertNull(shown(Timers.DONE));
+        assertEquals(0, Timers.all(app).length());
+    }
+
+    @Test
+    public void timersComeBackAfterARestart() throws Exception {
+        long now = Nudges.clock.millis();
+        Timers.begin(app, "Eat", 600);
+        Timers.begin(app, "Walk", 60);
+        notifications.cancelAll();
+        at(now + 120_000); // the phone was off for two minutes
+        new NudgeReceiver().onReceive(app, new Intent(Intent.ACTION_BOOT_COMPLETED));
+        assertNotNull("Eat still runs", shown(Timers.RUNNING));
+        assertEquals("Walk is done", String.valueOf(shown(Timers.DONE + 1).extras.getCharSequence(Notification.EXTRA_TITLE)));
+    }
+
+    @Test
+    public void withoutTheCountdownAtTheTopTheClockAppKeepsTheTimers() {
+        assertFalse(Timers.chip(app));
+        assertFalse(Timers.own(app));
+        MainActivity screen = screen();
+        assertEquals("No Paz, if the countdown shows at the top", text(setting(screen, "Timers run in"), R.id.value));
+        setting(screen, "Timers run in").performClick();
+        pick(1);
+        assertTrue(Timers.own(app));
+    }
 }
